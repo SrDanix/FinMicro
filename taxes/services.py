@@ -1,17 +1,7 @@
-"""
-Calculadora de impuestos para microempresarios: IVA y retención de
-boletas de honorarios.
+"""Cálculo de IVA y retención de honorarios.
 
-Referencia directa en el informe: Sección III (PESTEL, factor
-ECONÓMICO) — "Automatización de cálculos de IVA y honorarios" es uno de
-los factores que valida el modelo de pricing de FinMicro.
-
-IMPORTANTE (no es asesoría tributaria): estas funciones son una
-calculadora de apoyo. Las tasas vigentes se leen de la tabla
-`TasaTributaria` (RF-25, editable en el administrador); las constantes
-de este archivo son el respaldo legal conocido y se usan solo si la
-tabla no tiene una tasa para la fecha. Antes de declarar, el usuario
-final debe validar el resultado en sii.cl o con un contador.
+Las tasas se leen de `TasaTributaria`; las constantes de este módulo son
+el respaldo si la tabla no tiene una tasa para la fecha.
 """
 import logging
 from datetime import date
@@ -22,11 +12,9 @@ from django.db.models import Q, Sum
 
 logger = logging.getLogger(__name__)
 
-TASA_IVA = Decimal("0.19")  # 19% — tasa estándar de IVA en Chile, estable hace décadas.
+TASA_IVA = Decimal("0.19")
 
-# Retención de 2ª categoría sobre boletas de honorarios (Art. 74 N°2 LIR),
-# subiendo gradualmente según la Ley 21.133 hasta el 17% en 2028.
-# Fuente: SII (sii.cl/destacados/boletas_honorarios), consultado 2026.
+# Retención de honorarios según la Ley 21.133.
 TABLA_RETENCION_HONORARIOS = {
     2025: Decimal("0.145"),
     2026: Decimal("0.1525"),
@@ -37,31 +25,21 @@ _ULTIMO_ANIO_TABLA = max(TABLA_RETENCION_HONORARIOS)
 
 
 def _redondear_clp(monto: Decimal) -> Decimal:
-    """Los montos en CLP se manejan sin decimales (no existen centavos de peso)."""
+    """Redondeo al peso, mitad hacia arriba."""
     return monto.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
 
 def tasa_retencion_honorarios(anio: int) -> Decimal:
-    """Tasa vigente para `anio`. Si `anio` es posterior al último año
-
-    conocido en la tabla, se usa la tasa tope (17%) como aproximación,
-    ya que la Ley 21.133 no contempla alzas posteriores a 2028.
-    """
+    """Tasa de retención del año; fuera de la tabla, la del extremo más cercano."""
     if anio in TABLA_RETENCION_HONORARIOS:
         return TABLA_RETENCION_HONORARIOS[anio]
     if anio > _ULTIMO_ANIO_TABLA:
         return TABLA_RETENCION_HONORARIOS[_ULTIMO_ANIO_TABLA]
-    # Años anteriores a 2025 no están tabulados; se usa la tasa más antigua
-    # disponible como aproximación conservadora.
     return TABLA_RETENCION_HONORARIOS[min(TABLA_RETENCION_HONORARIOS)]
 
 
 def tasa_vigente(codigo: str, fecha: date) -> Decimal:
-    """RF-25: tasa de la tabla `TasaTributaria` aplicable a `fecha`.
-
-    Si dos vigencias se solapan gana la de inicio más reciente, así que
-    registrar una tasa nueva no obliga a cerrar a mano la anterior.
-    """
+    """Tasa vigente a la fecha (RF-25). Ante vigencias solapadas, la de inicio más reciente."""
     from .models import TasaTributaria
 
     tasa = (
@@ -71,7 +49,7 @@ def tasa_vigente(codigo: str, fecha: date) -> Decimal:
         .first()
     )
     if tasa is None and codigo == TasaTributaria.Codigo.RETENCION_HONORARIOS:
-        # Años anteriores a la tabla: la tasa más antigua registrada.
+        # Fecha anterior a la tabla: se usa la tasa más antigua.
         tasa = TasaTributaria.objects.filter(codigo=codigo).order_by("vigente_desde").first()
     if tasa is not None:
         return tasa.valor
@@ -82,12 +60,7 @@ def tasa_vigente(codigo: str, fecha: date) -> Decimal:
 
 
 def calcular_iva(ventas_netas: Decimal, compras_netas: Decimal, tasa: Decimal = TASA_IVA) -> dict:
-    """IVA a pagar (o remanente a favor) de un período.
-
-    IVA Débito = IVA cobrado en ventas. IVA Crédito = IVA pagado en
-    compras/insumos. Si el crédito supera al débito, el resultado es un
-    remanente a favor del contribuyente (no un pago).
-    """
+    """IVA a pagar o remanente a favor, a partir de montos netos (RN-10)."""
     ventas_netas = Decimal(ventas_netas)
     compras_netas = Decimal(compras_netas)
 
@@ -108,7 +81,7 @@ def calcular_iva(ventas_netas: Decimal, compras_netas: Decimal, tasa: Decimal = 
 
 
 def calcular_honorarios_desde_bruto(monto_bruto: Decimal, anio: int, tasa: Decimal | None = None) -> dict:
-    """A partir del monto bruto de la boleta, calcula retención y líquido."""
+    """Retención y líquido a partir del monto bruto."""
     monto_bruto = Decimal(monto_bruto)
     tasa = tasa if tasa is not None else tasa_retencion_honorarios(anio)
     retencion = _redondear_clp(monto_bruto * tasa)
@@ -125,10 +98,7 @@ def calcular_honorarios_desde_bruto(monto_bruto: Decimal, anio: int, tasa: Decim
 
 
 def calcular_honorarios_desde_liquido(monto_liquido: Decimal, anio: int, tasa: Decimal | None = None) -> dict:
-    """Caso inverso: 'necesito recibir $X líquidos, ¿por cuánto emito la boleta?'
-
-    bruto = líquido / (1 - tasa)
-    """
+    """Monto bruto necesario para recibir el líquido indicado: líquido / (1 - tasa)."""
     monto_liquido = Decimal(monto_liquido)
     tasa = tasa if tasa is not None else tasa_retencion_honorarios(anio)
     monto_bruto = _redondear_clp(monto_liquido / (Decimal("1") - tasa))
@@ -143,17 +113,13 @@ def calcular_honorarios_desde_liquido(monto_liquido: Decimal, anio: int, tasa: D
         "monto_liquido": monto_liquido,
     }
 
-# ---------- RF-22: IVA del mes a partir de los movimientos ----------
+# IVA del mes desde los movimientos (RF-22)
 
 def iva_desde_montos_brutos(ventas_brutas, compras_brutas, tasa: Decimal, remanente_anterior=0) -> dict:
-    """IVA del período cuando los montos registrados incluyen IVA.
+    """IVA del período a partir de montos con IVA incluido (RN-23).
 
-    Supuestos (validar con la asesoría contable, actividad X-12): el
-    microempresario registra lo que cobra y lo que paga, es decir, montos
-    brutos; solo generan débito las ventas en categorías afectas y solo
-    generan crédito las compras afectas (se asume que tienen factura). Se
-    redondea una sola vez, sobre el total del período. El remanente de
-    meses anteriores se descuenta sin reajuste por UTM.
+    Se redondea una vez sobre el total; el remanente se descuenta sin
+    reajuste por UTM.
     """
     ventas_brutas, compras_brutas = Decimal(ventas_brutas), Decimal(compras_brutas)
     remanente_anterior = Decimal(remanente_anterior)
@@ -191,7 +157,7 @@ def _totales_afectos(negocio, mes: date):
 
 
 def iva_del_mes(negocio, mes: date, meses_de_arrastre: int = 12) -> dict:
-    """IVA de `mes` con el remanente que arrastran los `meses_de_arrastre` anteriores."""
+    """IVA del mes, con el remanente acumulado de los meses anteriores."""
     mes = mes.replace(day=1)
     remanente = Decimal("0")
     for i in range(meses_de_arrastre, 0, -1):

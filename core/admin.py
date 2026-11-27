@@ -12,7 +12,7 @@ class AlertaAdmin(admin.ModelAdmin):
 
 @admin.register(RegistroAuditoria)
 class RegistroAuditoriaAdmin(admin.ModelAdmin):
-    """RF-32: de solo lectura. Nadie, ni un superusuario, lo edita o borra desde el administrador."""
+    """Solo lectura, también para superusuarios (RF-32)."""
 
     list_display = ("creado_en", "nombre_usuario", "accion", "detalle", "ip")
     list_filter = ("accion",)

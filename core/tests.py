@@ -98,7 +98,7 @@ class RecorridoCompletoTests(TestCase):
         self.assertContains(respuesta, "Viable")
 
 
-# ---------- RF-24: alertas ----------
+# RF-24: alertas
 from datetime import date
 
 from django.core import mail
@@ -185,7 +185,7 @@ class AlertasIntegracionTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
 
-# ---------- RF-32: auditoría ----------
+# RF-32: auditoría
 from django.contrib.admin.sites import site
 from django.test import RequestFactory
 
@@ -235,7 +235,7 @@ class AuditoriaTests(TestCase):
         self.assertFalse(admin_auditoria.has_delete_permission(request))
 
 
-# ---------- RF-37: asistente ----------
+# RF-37: asistente
 from types import SimpleNamespace
 
 import anthropic

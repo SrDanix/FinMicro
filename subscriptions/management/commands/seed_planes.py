@@ -5,7 +5,7 @@ from subscriptions.models import Plan
 
 
 class Command(BaseCommand):
-    help = "Crea (o actualiza) los planes Básico y Premium descritos en la Sección 5.1 del informe."
+    help = "Crea los planes Básico y Premium si no existen."
 
     def handle(self, *args, **options):
         basico, creado_b = Plan.objects.get_or_create(

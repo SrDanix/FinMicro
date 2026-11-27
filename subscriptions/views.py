@@ -1,4 +1,4 @@
-"""Vistas del módulo de suscripciones (Plan Básico / Premium)."""
+"""Planes, cambio de plan, pagos y webhooks de las pasarelas."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
@@ -33,12 +33,7 @@ def planes(request):
 
 @login_required
 def suscribirse(request, codigo_plan):
-    """GET solo muestra la página de confirmación (acción segura e idempotente).
-
-    Cualquier cambio real de plan —incluyendo el downgrade gratuito a
-    Básico— ocurre exclusivamente con POST, para que un simple enlace o
-    un crawler no pueda disparar un cambio de suscripción.
-    """
+    """GET muestra la confirmación; el cambio de plan solo ocurre por POST (RN-17)."""
     plan = get_object_or_404(Plan, codigo=codigo_plan, activo=True)
 
     if request.method != "POST":
@@ -63,12 +58,7 @@ def suscribirse(request, codigo_plan):
 
 @login_required
 def pago_simulado(request, suscripcion_id):
-    """Solo disponible cuando PAGOS_MODO_SIMULADO=True (ver services.py).
-
-    Reemplaza a la pantalla real de Khipu/Flow mientras no haya
-    credenciales de comercio configuradas, para poder probar el flujo
-    completo de alta a Premium en desarrollo.
-    """
+    """Pantalla de pago de prueba; solo existe en modo simulado."""
     suscripcion = get_object_or_404(
         Suscripcion, id=suscripcion_id, usuario=request.user, estado=Suscripcion.Estado.PENDIENTE
     )
@@ -84,13 +74,13 @@ def pago_simulado(request, suscripcion_id):
 
 
 def _webhook(request, nombre_pasarela, referencia):
-    """RF-27: el aviso solo dice "revisa este pago"; el estado se consulta a la pasarela."""
+    """El aviso solo identifica el pago; el estado se consulta a la pasarela."""
     if not referencia:
         return HttpResponse(status=400)
     try:
         suscripcion = procesar_notificacion(nombre_pasarela, referencia)
     except ErrorPasarela:
-        # 502: la pasarela reintentará el aviso más tarde.
+        # La pasarela reintenta ante un 502.
         return HttpResponse(status=502)
     return HttpResponse(status=200 if suscripcion else 404)
 
@@ -109,7 +99,7 @@ def webhook_flow(request):
 
 @csrf_exempt
 def retorno_pago(request):
-    """Flow devuelve al usuario con un POST. No activa nada: solo informa y redirige."""
+    """Retorno desde Flow (POST). Solo redirige; no activa el plan."""
     messages.info(request, "Estamos confirmando tu pago con la pasarela. Si fue aprobado, tu plan se activa en unos segundos.")
     return redirect("subscriptions:mi_suscripcion")
 

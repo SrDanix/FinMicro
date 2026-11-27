@@ -1,10 +1,4 @@
-"""
-Modelos transversales a todas las apps.
-
-- `Alerta` (RF-24): avisos para el negocio (vencimientos tributarios,
-  límite del plan y gastos inusuales). El código identifica la alerta y
-  evita duplicarla: la misma situación nunca genera dos avisos.
-"""
+"""Alertas, auditoría y consultas al asistente."""
 from django.conf import settings
 from django.db import models
 
@@ -38,10 +32,10 @@ class Alerta(models.Model):
 
 
 class RegistroAuditoria(models.Model):
-    """RF-32: registro de acciones sensibles. Solo se agrega; nunca se edita ni se borra desde la app.
+    """Bitácora de acciones sensibles, solo de inserción (RF-32).
 
-    Guarda el nombre de usuario como texto para que el registro sobreviva
-    aunque la cuenta se elimine (RF-07).
+    El nombre de usuario se guarda como texto para conservar el registro
+    si la cuenta se elimina.
     """
 
     class Accion(models.TextChoices):
@@ -77,7 +71,7 @@ class RegistroAuditoria(models.Model):
 
 
 class ConsultaAsistente(models.Model):
-    """RF-37: preguntas al asistente y sus respuestas, para el historial y el tope diario."""
+    """Historial de preguntas al asistente; también sirve para el tope diario."""
 
     negocio = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="consultas_asistente")
     pregunta = models.CharField(max_length=500)

@@ -2,9 +2,6 @@ from decimal import Decimal
 
 from django.test import SimpleTestCase
 
-# Create your tests here.
-
-
 from .services import (
     calcular_honorarios_desde_bruto,
     calcular_honorarios_desde_liquido,
@@ -56,7 +53,7 @@ class CalculadoraHonorariosTests(SimpleTestCase):
         # sentido del cálculo; nunca más que eso.
         self.assertLessEqual(abs(liquido["monto_bruto"] - bruto["monto_bruto"]), Decimal("1"))
 
-# ---------- RF-25, RF-22 y RF-23 ----------
+# RF-25, RF-22 y RF-23
 from datetime import date
 
 from dateutil.relativedelta import relativedelta

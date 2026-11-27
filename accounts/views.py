@@ -31,12 +31,7 @@ from .negocio import SESION_NEGOCIO, negocios_disponibles
 
 
 def registro(request):
-    """Alta de un nuevo microempresario.
-
-    Al registrarse, se le asigna automáticamente el Plan Básico (gratuito)
-    definido en la Sección 5.1 del informe, para que el usuario entre
-    directamente al dashboard sin pasos intermedios obligatorios.
-    """
+    """Registro con Plan Básico y aceptación de términos; entra directo al panel."""
     if request.user.is_authenticated:
         return redirect("finances:dashboard")
 
@@ -86,7 +81,7 @@ def configuracion(request):
     return render(request, "accounts/configuracion.html", {"form": form})
 
 
-# --- Colaboradores (RF-06) -------------------------------------------------
+# Colaboradores (RF-06)
 
 
 @login_required
@@ -188,12 +183,12 @@ def cambiar_negocio(request):
     return redirect("finances:dashboard")
 
 
-# --- Datos personales, Ley 19.628 (RF-07) ------------------------------------
+# Datos personales, Ley 19.628 (RF-07)
 
 
 @login_required
 def exportar_datos(request):
-    """Derecho de acceso: descarga en JSON de todos los datos del usuario."""
+    """Descarga en JSON de todos los datos del usuario."""
     u = request.user
     datos = {
         "exportado_en": timezone.now(),
@@ -241,14 +236,14 @@ def exportar_datos(request):
 
 @login_required
 def eliminar_cuenta(request):
-    """Derecho de cancelación: borra la cuenta y todos sus datos."""
+    """Elimina la cuenta y todos sus datos, previa confirmación con contraseña."""
     if request.method == "POST":
         form = EliminarCuentaForm(request.POST, usuario=request.user)
         if form.is_valid():
             usuario = request.user
             registrar(Accion.ELIMINAR_CUENTA, request=request, detalle=f"RUT {usuario.rut}")
             with transaction.atomic():
-                # Movimiento.categoria es PROTECT: se borran antes que las categorías.
+                # Categoria es PROTECT en Movimiento: primero los movimientos.
                 usuario.movimientos.all().delete()
                 usuario.delete()
             logout(request)
@@ -259,11 +254,11 @@ def eliminar_cuenta(request):
     return render(request, "accounts/eliminar_cuenta.html", {"form": form})
 
 
-# --- Consentimiento, Ley 19.628 (RF-29) --------------------------------------
+# Consentimiento (RF-29)
 
 
 def documento_legal(request, tipo):
-    """Página pública con la versión vigente de un documento legal."""
+    """Versión vigente de un documento legal (página pública)."""
     if tipo not in DocumentoLegal.Tipo.values:
         raise Http404
     documento = next((d for d in documentos_vigentes() if d.tipo == tipo), None)

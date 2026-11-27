@@ -1,4 +1,4 @@
-"""RF-29: documentos legales vigentes y registro de su aceptación."""
+"""Documentos legales vigentes y registro de su aceptación (RF-29)."""
 
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -12,7 +12,7 @@ SESION_CONSENTIMIENTO = "consentimiento_vigente"
 
 
 def documentos_vigentes():
-    """El documento más reciente ya vigente de cada tipo."""
+    """Versión vigente de cada tipo de documento."""
     vigentes = {}
     for documento in DocumentoLegal.objects.filter(vigente_desde__lte=timezone.now()).order_by("-vigente_desde"):
         vigentes.setdefault(documento.tipo, documento)
@@ -25,7 +25,7 @@ def pendientes(usuario):
 
 
 def registrar_aceptacion(usuario, request=None):
-    """Registra que `usuario` aceptó todos los documentos vigentes (con fecha e IP)."""
+    """Registra la aceptación de los documentos pendientes, con fecha e IP."""
     documentos = pendientes(usuario)
     for documento in documentos:
         Consentimiento.objects.get_or_create(usuario=usuario, documento=documento, defaults={"ip": ip_de(request)})
@@ -37,11 +37,10 @@ def registrar_aceptacion(usuario, request=None):
 
 
 class ConsentimientoMiddleware:
-    """Pide aceptar los documentos vigentes antes de seguir usando la app.
+    """Redirige a la aceptación de términos si hay una versión pendiente.
 
-    Quedan libres las páginas necesarias para aceptar, leer los documentos,
-    cerrar sesión o ejercer los derechos de la Ley 19.628 (descargar los
-    datos y eliminar la cuenta), además del administrador.
+    Siguen disponibles la lectura de los documentos, el cierre de sesión,
+    la descarga de datos y la eliminación de la cuenta (Ley 19.628).
     """
 
     RUTAS_LIBRES = ("/static/", "/admin/", "/legal/")

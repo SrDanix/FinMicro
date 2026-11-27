@@ -1,10 +1,7 @@
-"""
-RF-12: importación de movimientos desde Excel (.xlsx) o CSV.
+"""Lectura y validación de movimientos desde .xlsx o .csv (RF-12).
 
-Flujo: leer → validar fila por fila → vista previa con filas aceptadas,
-duplicadas y con error → el usuario confirma → se guardan las aceptadas
-en una sola transacción. Si alguna fila tiene error o se supera el
-límite del plan no se importa nada (HU-12: sin importaciones parciales).
+Si una fila tiene error o se excede el límite del plan, no se importa
+nada (RN-20).
 """
 import csv
 import io
@@ -32,7 +29,7 @@ _FORMATOS_FECHA = ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%y", "%d-%m-%y")
 
 
 class ArchivoInvalido(ValueError):
-    """El archivo no se puede leer o no trae las columnas mínimas."""
+    """Archivo ilegible o sin las columnas obligatorias."""
 
 
 @dataclass(frozen=True)
@@ -49,7 +46,7 @@ class FilaValida:
         return (self.fecha, self.tipo, self.monto, self.categoria.casefold(), self.descripcion.casefold())
 
     def a_dict(self):
-        """Para guardar la vista previa en la sesión."""
+        """Serializable para guardar en la sesión."""
         return {"numero": self.numero, "fecha": self.fecha.isoformat(), "tipo": self.tipo,
                 "monto": str(self.monto), "categoria": self.categoria, "descripcion": self.descripcion}
 
@@ -63,7 +60,7 @@ class FilaValida:
 class ResultadoImportacion:
     aceptadas: list = field(default_factory=list)
     duplicadas: list = field(default_factory=list)
-    rechazadas: list = field(default_factory=list)   # [(número de fila, [errores])]
+    rechazadas: list = field(default_factory=list)   # (fila, [errores])
     errores_generales: list = field(default_factory=list)
 
     @property
@@ -97,7 +94,7 @@ def _filas_a_dicts(filas):
         raise ArchivoInvalido(f"El archivo supera el máximo de {MAX_FILAS} filas.")
     return [
         (numero, {campo: (fila[i] if i < len(fila) else None) for i, campo in mapa.items()})
-        for numero, fila in enumerate(filas[1:], start=2)   # la fila 1 son los encabezados
+        for numero, fila in enumerate(filas[1:], start=2)   # fila 1: encabezados
     ]
 
 
@@ -119,7 +116,7 @@ def leer_xlsx(contenido: bytes):
 
     try:
         libro = load_workbook(io.BytesIO(contenido), read_only=True, data_only=True)
-    except Exception as exc:   # archivo dañado o que no es .xlsx
+    except Exception as exc:
         raise ArchivoInvalido("No se pudo abrir el archivo Excel.") from exc
     return _filas_a_dicts([list(f) for f in libro.worksheets[0].iter_rows(values_only=True)])
 
@@ -150,17 +147,17 @@ def leer_fecha(valor):
 
 
 def leer_monto(valor):
-    """Acepta 12500, 12500.0, "12.500" y "$ 12.500". Pesos sin decimales."""
+    """Admite 12500, 12500.0, "12.500" y "$ 12.500". Sin decimales."""
     if isinstance(valor, bool) or valor in (None, ""):
         return None
     if isinstance(valor, (int, float, Decimal)):
         numero = Decimal(str(valor))
     else:
         texto = str(valor).replace("$", "").replace(" ", "").replace(" ", "")
-        if "," in texto:                                    # 1.234,00 → coma decimal
+        if "," in texto:                                    # coma decimal
             texto = texto.replace(".", "").replace(",", ".")
         elif "." in texto and all(len(p) == 3 for p in texto.split(".")[1:]):
-            texto = texto.replace(".", "")                  # 12.500 → separador de miles
+            texto = texto.replace(".", "")                  # separador de miles
         try:
             numero = Decimal(texto)
         except InvalidOperation:
@@ -171,11 +168,10 @@ def leer_monto(valor):
 
 
 def validar_filas(filas, *, categorias_por_tipo, claves_existentes=(), hoy=None):
-    """Separa aceptadas, duplicadas y rechazadas.
+    """Clasifica las filas en aceptadas, duplicadas y rechazadas.
 
-    `categorias_por_tipo`: {"ingreso": ["Ventas", ...], "gasto": [...]}.
-    `claves_existentes`: claves (FilaValida.clave) de los movimientos que el
-    negocio ya tiene, para no importarlos dos veces.
+    `claves_existentes` contiene las claves de los movimientos ya
+    registrados, para no importarlos dos veces.
     """
     hoy = hoy or date.today()
     vistas = set(claves_existentes)
@@ -221,7 +217,7 @@ def validar_filas(filas, *, categorias_por_tipo, claves_existentes=(), hoy=None)
 
 
 def meses_sobre_el_limite(aceptadas, existentes_por_mes, limite):
-    """RN-05: meses (aaaa-mm) en que lo importado más lo ya registrado supera el límite del plan."""
+    """Meses (AAAA-MM) en que la importación excedería el límite del plan (RN-05)."""
     if not limite:
         return []
     nuevas = Counter(f.fecha.strftime("%Y-%m") for f in aceptadas)

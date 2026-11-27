@@ -1,12 +1,4 @@
-"""
-Parámetros tributarios editables desde el administrador de Django.
-
-- `TasaTributaria` (RF-25): las tasas dejan de estar fijas en el código.
-  Cada tasa tiene una vigencia; para un cambio legal se agrega una fila
-  nueva con su fecha de inicio, sin desplegar código.
-- `Feriado` (RF-23): días no hábiles que corren los vencimientos al día
-  hábil siguiente.
-"""
+"""Tasas tributarias con vigencia (RF-25) y feriados (RF-23), editables en el administrador."""
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError

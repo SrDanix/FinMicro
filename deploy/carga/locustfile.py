@@ -1,17 +1,8 @@
-"""
-X-11 · Prueba de carga (RNF-07: p95 < 800 ms con 50 usuarios concurrentes).
+"""Prueba de carga (RNF-07). Usar solo en un ambiente de pruebas.
 
-Cada usuario virtual inicia sesión con una cuenta de prueba y recorre las
-pantallas principales, registrando de vez en cuando un movimiento.
-Ejecutar contra un ambiente de pruebas, nunca contra producción con datos
-reales:
+    locust -f deploy/carga/locustfile.py --host http://localhost:8000 --headless -u 50 -r 10 -t 2m
 
-    python manage.py crear_usuarios_prueba --password "ClaveDeCarga.2026"
-    locust -f deploy/carga/locustfile.py --host http://localhost:8000 \\
-        --headless -u 50 -r 10 -t 2m --csv resultados
-
-Variables: FINMICRO_USUARIO (por omisión prueba_premium, sin límite de
-movimientos) y FINMICRO_CLAVE.
+Cuenta: FINMICRO_USUARIO y FINMICRO_CLAVE (ver `crear_usuarios_prueba`).
 """
 import os
 import re
@@ -38,7 +29,7 @@ class Microempresario(HttpUser):
         self.client.post("/cuenta/login/", {"username": USUARIO, "password": CLAVE, "csrfmiddlewaretoken": token},
                          name="/cuenta/login/ [POST]")
         respuesta = self.client.get("/finanzas/", name="/finanzas/")
-        if "/terminos/aceptar/" in respuesta.url:   # RF-29: primera vez de la cuenta de prueba
+        if "/terminos/aceptar/" in respuesta.url:   # primer ingreso de la cuenta
             token = CSRF.search(respuesta.text).group(1)
             self.client.post("/cuenta/terminos/aceptar/", {"acepta": "on", "csrfmiddlewaretoken": token},
                              name="/cuenta/terminos/aceptar/ [POST]")

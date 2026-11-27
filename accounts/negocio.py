@@ -1,11 +1,8 @@
-"""
-Negocio activo de cada request (RF-06, colaboradores).
+"""Negocio activo de cada petición (RF-06).
 
-Todas las vistas de datos (finanzas, impuestos, proyecciones) trabajan
-sobre `request.negocio` en vez de `request.user`. Normalmente son el
-mismo usuario; cuando un colaborador elige el negocio de otra persona,
-`request.negocio` es el dueño de ese negocio y `request.rol_negocio`
-indica qué puede hacer ahí.
+Las vistas de datos usan `request.negocio`, no `request.user`: un
+colaborador puede estar trabajando en el negocio de otra persona, con el
+rol indicado en `request.rol_negocio`.
 """
 from functools import wraps
 
@@ -19,7 +16,7 @@ ROL_PROPIETARIO = "propietario"
 
 
 def negocios_disponibles(usuario):
-    """[(usuario_dueño, rol)] que el usuario puede abrir, partiendo por el propio."""
+    """Lista de (dueño, rol) que el usuario puede abrir; el propio va primero."""
     propios = [(usuario, ROL_PROPIETARIO)]
     ajenos = [
         (c.propietario, c.rol)
@@ -55,7 +52,7 @@ class NegocioActivoMiddleware:
                     request.negocio = colaboracion.propietario
                     request.rol_negocio = colaboracion.rol
                 else:
-                    # El acceso fue revocado: se vuelve al negocio propio.
+                    # Acceso revocado: vuelve al negocio propio.
                     request.session.pop(SESION_NEGOCIO, None)
         return self.get_response(request)
 
@@ -65,7 +62,7 @@ def puede_editar(request) -> bool:
 
 
 def requiere_edicion(vista):
-    """Bloquea a colaboradores de solo lectura en vistas que modifican datos."""
+    """Rechaza a los colaboradores de solo lectura."""
 
     @wraps(vista)
     def envoltura(request, *args, **kwargs):

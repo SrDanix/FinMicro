@@ -164,7 +164,7 @@
 {% endif %}
 
 <script>
-  // WCAG 2.1.1: una tabla que se desplaza en celular debe poder recorrerse con el teclado.
+  // Tablas desplazables accesibles con teclado (WCAG 2.1.1).
   document.querySelectorAll(".tabla-envoltorio").forEach(function (e) {
     if (e.scrollWidth > e.clientWidth) { e.tabIndex = 0; e.setAttribute("role", "region"); e.setAttribute("aria-label", "Tabla desplazable"); }
   });

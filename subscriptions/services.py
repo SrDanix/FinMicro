@@ -1,19 +1,8 @@
-"""
-Lógica de negocio de suscripciones: alta del Plan Básico por defecto y
-adaptadores de pasarela de pago (Khipu / Flow.cl — Sección 3.2 PESTEL del
-informe: "Pasarelas de pago locales (Khipu, Flow.cl)").
+"""Planes, pasarelas de pago (Khipu y Flow), confirmación de pagos y renovación.
 
-Diseño: ambas pasarelas implementan la misma interfaz `PasarelaPago`
-(iniciar_pago / confirmar_pago), así que las vistas nunca llaman a Khipu o
-Flow directamente — llaman a `obtener_pasarela(nombre)`. Esto permite
-agregar una tercera pasarela sin tocar views.py.
-
-MODO SIMULADO: si no hay credenciales configuradas en el archivo .env
-(API keys reales de Khipu/Flow), las pasarelas no llaman a la red: generan
-una URL de pago falsa que apunta a una vista interna de confirmación, para
-que todo el flujo de "suscribirse a Premium" se pueda probar de punta a
-punta sin tener una cuenta de comercio real todavía. Cuando tengas las
-credenciales, basta con completarlas en .env — el código no cambia.
+Las pasarelas comparten la interfaz `PasarelaPago`; las vistas solo usan
+`obtener_pasarela`. Sin credenciales (PAGOS_MODO_SIMULADO) el pago se
+completa en una pantalla interna de prueba.
 """
 import hashlib
 import hmac
@@ -34,19 +23,14 @@ from .models import Plan, Suscripcion
 
 logger = logging.getLogger(__name__)
 
-# RF-28: Premium se paga por mes. Al vencer hay unos días de gracia antes
-# de volver al Plan Básico, y se avisa unos días antes del vencimiento.
+# Premium mensual con aviso previo y días de gracia (RF-28, RN-28).
 DURACION_PERIODO = relativedelta(months=1)
 DIAS_AVISO_VENCIMIENTO = 3
 DIAS_GRACIA = 3
 
 
 def asegurar_plan_basico(usuario):
-    """Crea (si no existe) el Plan Básico y suscribe al usuario a él.
-
-    Se usa al registrarse (accounts.views.registro) para que ningún
-    usuario quede sin plan asignado.
-    """
+    """Suscribe al usuario al Plan Básico si no tiene plan activo (RN-03)."""
     plan_basico, _ = Plan.objects.get_or_create(
         codigo=Plan.Codigo.BASICO,
         defaults={
@@ -89,7 +73,7 @@ def asegurar_plan_premium():
 
 @dataclass(frozen=True)
 class EstadoPago:
-    """Estado de un pago según la propia pasarela (nunca según el aviso entrante)."""
+    """Estado del pago informado por la pasarela al consultarla."""
 
     pagado: bool
     monto: int
@@ -106,15 +90,11 @@ class PasarelaPago:
     nombre = "base"
 
     def iniciar_pago(self, request, suscripcion: Suscripcion) -> str:
-        """Debe devolver la URL a la que se redirige al usuario para pagar."""
+        """URL de pago a la que se redirige al usuario."""
         raise NotImplementedError
 
     def consultar_estado(self, referencia: str) -> EstadoPago:
-        """Pregunta a la pasarela, con nuestras credenciales, el estado real del pago.
-
-        RF-27: un aviso (webhook) puede venir de cualquiera; solo la respuesta
-        de la pasarela autoriza a activar un plan.
-        """
+        """Estado real del pago consultado a la pasarela (RF-27)."""
         raise NotImplementedError
 
     def _modo_simulado(self) -> bool:
@@ -122,15 +102,9 @@ class PasarelaPago:
 
 
 class KhipuGateway(PasarelaPago):
-    """Adaptador para Khipu API v3 (Pagos Instantáneos).
+    """Khipu API v3 (https://docs.khipu.com/apis/v3/instant-payments).
 
-    Documentación oficial: https://docs.khipu.com/apis/v3/instant-payments
-    Endpoint: POST https://payment-api.khipu.com/v3/payments
-    Autenticación: header 'x-api-key'.
-    IMPORTANTE: antes de usar en producción, verifica el contrato exacto
-    (nombres de campos, códigos de estado) contra la documentación vigente
-    de Khipu — las APIs de pago cambian y este adaptador es un punto de
-    partida funcional, no una copia certificada del contrato actual.
+    Verificar el contrato vigente antes de operar en producción.
     """
 
     nombre = "khipu"
@@ -185,15 +159,10 @@ class KhipuGateway(PasarelaPago):
 
 
 class FlowGateway(PasarelaPago):
-    """Adaptador para Flow.cl (payment/create).
+    """Flow.cl (https://www.flow.cl/docs/api.html).
 
-    Documentación oficial: https://www.flow.cl/docs/api.html
-    Flow exige firmar cada request: se ordenan los parámetros
-    alfabéticamente por nombre de campo, se concatena "clave"+"valor" de
-    cada uno, y se firma el resultado con HMAC-SHA256 usando el
-    secretKey del comercio. La firma va en el parámetro "s".
-    IMPORTANTE: mismo aviso que en KhipuGateway — verificar contra la
-    documentación vigente antes de producción.
+    Cada petición se firma con HMAC-SHA256 sobre los parámetros ordenados
+    por nombre; la firma va en el parámetro `s`.
     """
 
     nombre = "flow"
@@ -229,7 +198,7 @@ class FlowGateway(PasarelaPago):
             "urlConfirmation": request.build_absolute_uri(
                 reverse("subscriptions:webhook_flow")
             ),
-            # Flow devuelve al usuario con un POST: va a una vista sin CSRF que solo redirige.
+            # Flow vuelve con POST: la vista de retorno no usa CSRF y solo redirige.
             "urlReturn": request.build_absolute_uri(reverse("subscriptions:retorno_pago")),
         }
         params["s"] = self._firmar(params, secret_key)
@@ -249,7 +218,7 @@ class FlowGateway(PasarelaPago):
         return f"{datos['url']}?token={datos['token']}"
 
     def consultar_estado(self, referencia: str) -> EstadoPago:
-        """payment/getStatus firmado. Estados de Flow: 1 pendiente, 2 pagada, 3 rechazada, 4 anulada."""
+        """payment/getStatus. Estado 2 = pagada."""
         api_key = getattr(settings, "FLOW_API_KEY", "")
         secret_key = getattr(settings, "FLOW_SECRET_KEY", "")
         if self._modo_simulado() or not api_key or not secret_key:
@@ -272,15 +241,13 @@ def obtener_pasarela(nombre: str) -> PasarelaPago:
         raise ValueError(f"Pasarela de pago desconocida: {nombre}")
     return clase()
 
-# ---------- RF-27: confirmación de pagos ----------
+# Confirmación de pagos (RF-27)
 
 def procesar_notificacion(nombre_pasarela: str, referencia: str) -> Suscripcion | None:
-    """Confirma un pago avisado por la pasarela. Es idempotente.
+    """Procesa el aviso de una pasarela de forma idempotente (RN-27).
 
-    Busca la suscripción pendiente, consulta el estado real a la pasarela y
-    activa el plan solo si el pago está aprobado, el monto coincide con el
-    precio del plan y la orden corresponde a esa suscripción. Lanza
-    ErrorPasarela si no se pudo consultar (la pasarela reintenta el aviso).
+    Activa el plan solo si la pasarela confirma el pago y coinciden la orden
+    y el monto. Lanza ErrorPasarela si no se puede consultar.
     """
     suscripcion = (
         Suscripcion.objects.select_related("plan", "usuario")
@@ -290,7 +257,7 @@ def procesar_notificacion(nombre_pasarela: str, referencia: str) -> Suscripcion 
     if suscripcion is None:
         return None
     if suscripcion.estado != Suscripcion.Estado.PENDIENTE:
-        return suscripcion   # aviso repetido: ya se procesó
+        return suscripcion   # aviso repetido
     estado = obtener_pasarela(nombre_pasarela).consultar_estado(referencia)
     orden_esperada = f"finmicro-{suscripcion.id}-"
     if not estado.orden.startswith(orden_esperada) or estado.monto != suscripcion.plan.precio_mensual_clp:
@@ -303,7 +270,7 @@ def procesar_notificacion(nombre_pasarela: str, referencia: str) -> Suscripcion 
 
 @transaction.atomic
 def activar_suscripcion_pagada(suscripcion: Suscripcion, ahora=None) -> Suscripcion:
-    """Activa un período pagado. Si ya tenía Premium vigente, el período se suma al final (renovación)."""
+    """Activa un período pagado; si hay uno vigente del mismo plan, se suma al final."""
     from core.auditoria import Accion, registrar
 
     ahora = ahora or timezone.now()
@@ -342,16 +309,13 @@ def cambiar_a_basico(usuario, request=None) -> Suscripcion:
     return suscripcion
 
 
-# ---------- RF-28: renovación y vencimiento ----------
+# Renovación y vencimiento (RF-28)
 
 NINGUNA, AVISAR, GRACIA, VENCER = "ninguna", "avisar", "gracia", "vencer"
 
 
 def evaluar_renovacion(fecha_fin: date | None, hoy: date, dias_aviso=DIAS_AVISO_VENCIMIENTO, dias_gracia=DIAS_GRACIA):
-    """Qué hacer hoy con una suscripción activa que cubre hasta `fecha_fin` (inclusive).
-
-    Sin fecha de término (Plan Básico) no se hace nada.
-    """
+    """Acción del día para una suscripción con término `fecha_fin` (inclusive)."""
     if fecha_fin is None:
         return NINGUNA
     dias = (fecha_fin - hoy).days
@@ -365,7 +329,7 @@ def evaluar_renovacion(fecha_fin: date | None, hoy: date, dias_aviso=DIAS_AVISO_
 
 
 def vencer_suscripcion(suscripcion: Suscripcion) -> None:
-    """Termina un Premium impago y vuelve al Plan Básico (RN-03: nadie queda sin plan)."""
+    """Marca la suscripción como vencida y vuelve al Plan Básico."""
     from core.auditoria import Accion, registrar
 
     with transaction.atomic():

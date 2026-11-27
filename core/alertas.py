@@ -1,11 +1,7 @@
-"""
-RF-24: reglas de alertas y su registro.
+"""Reglas de alertas y su registro (RF-24).
 
-Las reglas son funciones puras con pruebas unitarias; `registrar` y las
-funciones `revisar_*` las aplican sobre la base. Se llaman al registrar
-un movimiento (límite del plan, gasto inusual) y una vez al día desde el
-comando `generar_alertas` (vencimientos). El panel también actualiza los
-vencimientos al abrirse, para no depender solo de la tarea programada.
+Se evalúan al registrar un movimiento (plan y gasto inusual), al abrir el
+panel y en el comando diario `generar_alertas` (vencimientos).
 """
 from datetime import timedelta
 from decimal import Decimal
@@ -22,10 +18,10 @@ MINIMO_HISTORIAL_GASTO = 3
 HISTORIAL_GASTO = 12
 
 
-# ---------- Reglas puras ----------
+# Reglas
 
 def regla_vencimiento(obligacion, hoy, dias_anticipacion=DIAS_ANTICIPACION_VENCIMIENTO):
-    """(severidad, mensaje) si la obligación vence dentro de `dias_anticipacion` días."""
+    """(severidad, mensaje) si la obligación vence dentro del plazo de aviso."""
     faltan = (obligacion.vence - hoy).days
     if not 0 <= faltan <= dias_anticipacion:
         return None
@@ -38,7 +34,7 @@ def regla_vencimiento(obligacion, hoy, dias_anticipacion=DIAS_ANTICIPACION_VENCI
 
 
 def regla_limite_plan(cantidad_mes, limite):
-    """(sufijo, severidad, mensaje) al 80 % y al 100 % del límite mensual. `limite=None` = sin límite."""
+    """(sufijo, severidad, mensaje) al llegar al 80 % o al 100 % del límite mensual."""
     if not limite:
         return None
     if cantidad_mes >= limite:
@@ -52,11 +48,10 @@ def regla_limite_plan(cantidad_mes, limite):
 
 
 def regla_gasto_inusual(monto, historial, categoria=""):
-    """Mensaje si `monto` supera el doble de la mediana de los gastos anteriores de la categoría.
+    """Mensaje si el gasto supera el doble de la mediana de su categoría.
 
-    Se usa la mediana y no el promedio para que un único gasto grande
-    anterior no vuelva "normales" los gastos altos. Sin al menos tres
-    gastos previos no se alerta, para no generar ruido en cuentas nuevas.
+    La mediana evita que un gasto alto aislado distorsione la referencia.
+    Se exigen al menos tres gastos previos.
     """
     if len(historial) < MINIMO_HISTORIAL_GASTO:
         return None
@@ -69,10 +64,10 @@ def regla_gasto_inusual(monto, historial, categoria=""):
     return f"Tu gasto{donde} de ${monto:,.0f} es {veces} veces lo habitual.".replace(",", ".")
 
 
-# ---------- Registro en la base ----------
+# Registro
 
 def registrar(negocio, codigo, severidad, mensaje, enlace=""):
-    """Crea la alerta si no existe. Devuelve (alerta, creada)."""
+    """get_or_create por (negocio, código): una situación genera una sola alerta."""
     return Alerta.objects.get_or_create(
         negocio=negocio, codigo=codigo,
         defaults={"severidad": severidad, "mensaje": mensaje, "enlace": enlace},

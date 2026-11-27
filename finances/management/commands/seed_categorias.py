@@ -34,7 +34,7 @@ CATEGORIAS_SISTEMA = [
 
 
 
-# RF-19 (ver migración 0004): lo que no aparece aquí queda sin clasificar.
+# Igual que la migración 0004; el resto queda sin clasificar.
 NATURALEZA_SISTEMA = {
     "Mercadería / insumos": Categoria.Naturaleza.VARIABLE,
     "Transporte": Categoria.Naturaleza.VARIABLE,

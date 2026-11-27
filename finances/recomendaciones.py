@@ -1,10 +1,4 @@
-"""
-RF-38: recomendaciones automáticas a partir de los indicadores del mes.
-
-Son reglas deterministas: mismas cifras, mismas recomendaciones. Cada una
-tiene un código para trazarla en las pruebas y en la documentación, y los
-umbrales son constantes fáciles de ajustar.
-"""
+"""Recomendaciones por reglas a partir de los indicadores del mes (RF-38)."""
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -15,7 +9,7 @@ from .services import indicadores_del_mes
 
 MARGEN_MINIMO = Decimal("20")              # % de las ventas
 PESO_MAXIMO_FIJOS = Decimal("0.60")        # costos fijos / ventas
-ALZA_GASTO_CATEGORIA = Decimal("1.30")     # +30 % sobre el promedio de los 3 meses anteriores
+ALZA_GASTO_CATEGORIA = Decimal("1.30")     # +30 % sobre el promedio previo
 PESO_MAXIMO_SIN_CLASIFICAR = 30            # % de los gastos
 
 
@@ -31,7 +25,7 @@ def _pesos(monto):
 
 def recomendar(*, ventas, utilidad, margen_porcentaje, costos_fijos, punto_equilibrio,
                porcentaje_sin_clasificar=None, meta_ventas=None, alzas_por_categoria=()):
-    """`alzas_por_categoria`: [(categoría, gasto del mes, promedio de los meses anteriores)]."""
+    """`alzas_por_categoria`: lista de (categoría, gasto del mes, promedio previo)."""
     ventas, utilidad, costos_fijos = Decimal(ventas), Decimal(utilidad), Decimal(costos_fijos)
     if ventas == 0:
         return [Recomendacion("R00", "Aún no registras ventas este mes. Regístralas para ver recomendaciones sobre tu negocio.")]
@@ -62,7 +56,7 @@ def recomendar(*, ventas, utilidad, margen_porcentaje, costos_fijos, punto_equil
 
 
 def alzas_por_categoria(negocio, mes, meses_previos=3):
-    """Categorías de gasto cuyo total del mes supera en 30 % su promedio de los meses anteriores."""
+    """Categorías cuyo gasto del mes supera en 30 % su promedio de los meses previos."""
     mes = mes.replace(day=1)
     desde = mes - relativedelta(months=meses_previos)
     gastos = Movimiento.objects.filter(usuario=negocio, tipo=Categoria.Tipo.GASTO, fecha__gte=desde,

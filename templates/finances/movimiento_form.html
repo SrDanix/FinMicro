@@ -23,8 +23,7 @@
 
 {% block scripts_extra %}
 <script>
-  // Muestra solo las categorías que corresponden al tipo elegido.
-  // El texto de cada opción termina en "(Ingreso)" o "(Gasto)".
+  // Filtra las categorías según el tipo elegido.
   (function () {
     const tipo = document.getElementById("id_tipo");
     const categoria = document.querySelector("select[data-filtrable]");
@@ -42,7 +41,7 @@
     filtrar();
   })();
 
-  // RF-11: con un producto del catálogo, monto = precio × cantidad.
+  // Monto = precio × cantidad al elegir un producto.
   (function () {
     const producto = document.getElementById("id_producto");
     const cantidad = document.getElementById("id_cantidad");

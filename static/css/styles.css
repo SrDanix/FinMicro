@@ -1,21 +1,5 @@
-/* =========================================================================
-   FinMicro — Sistema de diseño
-   =========================================================================
-   Paleta: verde crecimiento + cobre (guiño a que Chile es el primer
-   productor mundial de cobre, y "libra_cobre" es uno de los indicadores
-   que consume core/services.py). Nada de fondo crema + acento terracota
-   genérico: acá el fondo tiene un leve tinte verde-gris y el acento es un
-   cobre más oscuro y metálico.
-
-   Tipografía: Space Grotesk para títulos y cifras grandes (geométrica,
-   con carácter), Inter para texto de interfaz (muy legible en tamaños
-   chicos), JetBrains Mono para montos en tablas (alineación tabular,
-   guiño a la precisión contable).
-
-   Elemento de firma: la tarjeta de "boleta" (.tarjeta-recibo) con borde
-   inferior perforado, como el talón de una boleta física — el objeto
-   cotidiano de un microempresario chileno.
-   ========================================================================= */
+/* FinMicro: estilos de la aplicación.
+   Paleta verde y cobre; Space Grotesk (títulos), Inter (texto), JetBrains Mono (montos). */
 
 :root {
   /* Color */
@@ -84,7 +68,7 @@ h3 { font-size: 1.1rem; }
 p { margin: 0 0 1em; color: var(--tinta-suave); }
 a { color: var(--verde-700); text-decoration: none; }
 a:hover { text-decoration: underline; }
-/* WCAG 1.4.1: un enlace dentro de un texto no puede distinguirse solo por el color. */
+/* Enlaces en texto subrayados (WCAG 1.4.1). */
 p a:not(.btn), li a:not(.btn), td a:not(.btn), .aviso a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }
 small { color: var(--tinta-suave); }
 
@@ -93,7 +77,7 @@ small { color: var(--tinta-suave); }
   font-variant-numeric: tabular-nums;
 }
 
-/* Foco visible en teclado, en todos los elementos interactivos */
+/* Foco visible con teclado */
 a:focus-visible, button:focus-visible, input:focus-visible,
 select:focus-visible, textarea:focus-visible, .btn:focus-visible {
   outline: 2px solid var(--verde-500);
@@ -238,11 +222,10 @@ main.contenedor.ancho-completo { max-width: none; }
 .grid-2 { grid-template-columns: repeat(2, 1fr); }
 .grid-3 { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 860px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
-/* Sin esto, una tabla ancha agranda la columna en vez de desplazarse dentro de .tabla-envoltorio. */
+/* Permite que las tablas anchas se desplacen dentro de su columna. */
 .grid > * { min-width: 0; }
 
-/* Tarjeta "boleta": firma visual del producto — borde inferior perforado,
-   como el talón de una boleta física. */
+/* Tarjeta con borde perforado, como el talón de una boleta. */
 .tarjeta-recibo {
   position: relative;
   background: linear-gradient(180deg, var(--verde-900), var(--verde-700));
@@ -315,7 +298,7 @@ input[type="number"], input[type="date"], select, textarea {
 .check-linea label { margin: 0; font-weight: 500; }
 .check-linea input { width: auto; }
 
-/* Selector segmentado (usado para "bruto" vs "líquido" en la calculadora de honorarios) */
+/* Selector segmentado */
 .segmentado { display: flex; border: 1px solid var(--borde-fuerte); border-radius: var(--radio-s); overflow: hidden; }
 .segmentado label {
   flex: 1; text-align: center; margin: 0; padding: 10px 8px;
@@ -452,7 +435,7 @@ input[type="number"], input[type="date"], select, textarea {
   .franja { padding: 30px 20px; }
   .barra-publica { padding: 16px 20px; }
 }
-/* ===================== Sprint 1: meta, negocio activo ==================== */
+/* =============================== Meta y negocio activo ================================ */
 .barra-progreso { height: 10px; background: var(--borde); border-radius: 999px; overflow: hidden; margin-top: 10px; }
 .barra-progreso > div { height: 100%; background: var(--verde-700); border-radius: 999px; transition: width .3s; }
 .selector-negocio { margin: 0 0 14px; }

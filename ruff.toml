@@ -1,4 +1,4 @@
-# Análisis estático (actividad X-10). Uso: ruff check .
+# Análisis estático: ruff check .
 line-length = 130
 target-version = "py313"
 extend-exclude = ["migrations", "staticfiles"]

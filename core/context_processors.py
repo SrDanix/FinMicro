@@ -1,4 +1,4 @@
-"""Contexto disponible en todas las plantillas (navbar, avisos de plan)."""
+"""Variables comunes a todas las plantillas."""
 from accounts.models import Colaboracion
 from accounts.negocio import ROL_PROPIETARIO, negocios_disponibles, puede_editar
 
@@ -6,8 +6,7 @@ from accounts.negocio import ROL_PROPIETARIO, negocios_disponibles, puede_editar
 def datos_de_cuenta(request):
     if not request.user.is_authenticated:
         return {}
-    # Plan y permisos se evalúan sobre el negocio activo (puede ser el de
-    # otra persona si el usuario entró como colaborador).
+    # Plan y permisos corresponden al negocio activo, no al usuario.
     negocio = getattr(request, "negocio", None) or request.user
     suscripcion = negocio.suscripcion_activa
     return {

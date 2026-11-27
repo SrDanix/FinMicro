@@ -1,7 +1,4 @@
-"""
-Modelo freemium de FinMicro: Plan Básico (gratis, con publicidad) y Plan
-Premium ($9.990 CLP/mes) — Sección 5.1 del informe ("Fuentes de Ingresos").
-"""
+"""Planes (Básico y Premium) y suscripciones."""
 from django.conf import settings
 from django.db import models
 from django.utils import timezone

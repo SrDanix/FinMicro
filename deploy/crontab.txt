@@ -1,6 +1,4 @@
-# Tareas programadas de FinMicro en la EC2 (ver docs/19_operacion.md).
-# Instalar como root:  sudo crontab deploy/crontab.txt   (revisar antes la ruta del proyecto)
-# Horario del servidor: UTC. 10:00 UTC = 07:00 en Chile continental (horario de verano).
+# Tareas programadas (horario UTC). Instalar con: sudo crontab deploy/crontab.txt
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 FINMICRO=/home/ubuntu/FinMicro

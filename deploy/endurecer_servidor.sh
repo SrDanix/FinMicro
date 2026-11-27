@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
-# =====================================================================
-# Endurecimiento de la instancia EC2 de FinMicro (actividad 6.4).
-# Probado para Ubuntu Server 24.04 LTS. Ejecutar UNA vez, como root:
-#     sudo bash endurecer_servidor.sh
-#
-# ANTES de ejecutarlo: confirma que entras por SSH con llave (no con
-# contraseña). El script desactiva el acceso por contraseña y el login
-# directo de root; si no tienes una llave cargada, quedarás fuera.
-# =====================================================================
+# Endurecimiento de la EC2 (Ubuntu 24.04). Ejecutar una vez: sudo bash endurecer_servidor.sh
+# Desactiva el acceso SSH por contraseña: verificar antes que la llave funciona.
 set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then echo "Ejecuta con sudo." >&2; exit 1; fi

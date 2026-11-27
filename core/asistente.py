@@ -1,16 +1,8 @@
-"""
-RF-37: asistente que responde en lenguaje natural preguntas sobre las
-finanzas del propio negocio, usando la API de Claude (Anthropic).
+"""Asistente financiero sobre la API de Claude (RF-37).
 
-Aislamiento (RNF-03): el modelo no consulta la base de datos. La app arma
-un resumen solo con los datos de `request.negocio` y se lo entrega junto a
-la pregunta; el asistente no puede ver otros negocios.
-
-Costo: está apagado mientras no exista ANTHROPIC_API_KEY, es exclusivo del
-Plan Premium y tiene un tope diario de preguntas por negocio
-(ASISTENTE_PREGUNTAS_POR_DIA, contado en la tabla ConsultaAsistente). Cada
-pregunta es independiente (no se reenvía el historial), lo que mantiene
-acotado el tamaño de cada consulta.
+El modelo no accede a la base: recibe un resumen con los datos del negocio
+activo (RNF-03). Requiere ANTHROPIC_API_KEY y tiene un tope diario de
+preguntas; cada pregunta se envía sin historial.
 """
 import logging
 from datetime import timedelta
@@ -41,7 +33,7 @@ Cómo responder:
 
 
 class AsistenteNoDisponible(RuntimeError):
-    """El asistente no está configurado o no pudo responder."""
+    """Sin configuración o sin respuesta de la API."""
 
 
 def esta_configurado():
@@ -61,7 +53,7 @@ def _pesos(monto):
 
 
 def contexto_del_negocio(negocio, hoy=None):
-    """Resumen en texto de los datos del negocio (y solo de él) para el modelo."""
+    """Resumen en texto de los datos del negocio para el modelo."""
     from finances.models import Categoria, Movimiento, Producto
     from finances.services import flujo_de_caja, indicadores_del_mes
     from taxes.calendario import obligaciones_del_negocio
@@ -122,7 +114,7 @@ def contexto_del_negocio(negocio, hoy=None):
 
 
 def responder(negocio, pregunta, cliente=None):
-    """Devuelve la respuesta del asistente. Lanza AsistenteNoDisponible si no se puede."""
+    """Texto de la respuesta. Lanza AsistenteNoDisponible ante errores."""
     if not esta_configurado():
         raise AsistenteNoDisponible("El asistente no está configurado.")
     pregunta = pregunta.strip()[:MAX_LARGO_PREGUNTA]
@@ -132,8 +124,7 @@ def responder(negocio, pregunta, cliente=None):
             model=MODELO,
             max_tokens=MAX_TOKENS,
             output_config={"effort": "medium"},
-            # Si el modelo rechaza la consulta por sus filtros de seguridad,
-            # la API la reintenta con el modelo de respaldo que elija.
+            # Respaldo del lado del servidor si el modelo rechaza la consulta.
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
             system=INSTRUCCIONES,

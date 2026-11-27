@@ -259,7 +259,7 @@ class CategoriaNaturalezaTests(TestCase):
         self.assertEqual(Categoria.objects.get(nombre="Propinas").naturaleza, "")
 
 
-# ---------- RF-12 y RF-31 ----------
+# RF-12 y RF-31
 import csv
 import io
 
@@ -404,7 +404,7 @@ class ExportacionTests(TestCase):
         self.assertIn("'=HYPERLINK", texto)
 
 
-# ---------- RF-38 y RF-30 ----------
+# RF-38 y RF-30
 from .recomendaciones import alzas_por_categoria, recomendar
 
 

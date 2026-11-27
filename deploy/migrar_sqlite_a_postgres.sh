@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-# =====================================================================
-# X-05 · Migración de datos de SQLite a PostgreSQL con verificación.
-#
-# Lee la base SQLite indicada en SQLITE_PATH y la copia a la base
-# PostgreSQL indicada por DB_NAME, DB_USER, DB_PASSWORD, DB_HOST y
-# DB_PORT (la misma configuración del .env, pero sin DB_ENGINE activo).
-# Ejecutar con la aplicación detenida, para que nadie escriba durante
-# la copia. En el servidor, ver docs/19_operacion.md.
-#
-#   SQLITE_PATH=db.sqlite3 DB_NAME=finmicro DB_USER=finmicro \
-#   DB_PASSWORD=... DB_HOST=localhost bash deploy/migrar_sqlite_a_postgres.sh
-# =====================================================================
+# Copia los datos de SQLite (SQLITE_PATH) a PostgreSQL (DB_*) y compara los conteos por tabla.
+# Ejecutar con la aplicación detenida.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

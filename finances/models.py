@@ -1,14 +1,4 @@
-"""
-Gestión financiera del microempresario: categorías, ingresos y gastos.
-Es el módulo base sobre el que se apoyan `taxes` (calcula impuestos a
-partir de ventas/compras) y `projections` (proyecta ingresos futuros a
-partir del historial de Movimiento).
-
-Referencia: Objetivo específico 1 del informe — "Identificar y proyectar
-las fuentes de ingresos y los costos fijos y variables del proyecto".
-Aquí se implementa el lado operativo de esa idea, pero para el negocio
-del propio usuario de la plataforma (no para FinMicro como empresa).
-"""
+"""Categorías, productos y movimientos (ingresos y gastos) de cada negocio."""
 from decimal import Decimal
 
 from django.conf import settings
@@ -28,8 +18,7 @@ class Categoria(models.Model):
 
     nombre = models.CharField(max_length=80)
     tipo = models.CharField(max_length=10, choices=Tipo.choices)
-    # NULL = categoría "del sistema" (visible para todos). Si el usuario
-    # crea su propia categoría, queda asociada solo a él.
+    # Sin usuario = categoría del sistema, visible para todos.
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -42,7 +31,7 @@ class Categoria(models.Model):
         default=True,
         help_text="Si el movimiento en esta categoría debe considerarse en la calculadora de IVA.",
     )
-    # RF-19: solo aplica a gastos. Vacío = sin clasificar (se informa aparte).
+    # Solo para gastos (RF-19); vacío = sin clasificar.
     naturaleza = models.CharField(
         "Tipo de gasto",
         max_length=10,
@@ -70,7 +59,7 @@ class Categoria(models.Model):
 
 
 class Producto(models.Model):
-    """RF-11: producto o servicio que el negocio vende, con su precio."""
+    """Producto o servicio del catálogo del negocio (RF-11)."""
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="productos"
@@ -99,7 +88,7 @@ class Producto(models.Model):
 
 
 class Movimiento(models.Model):
-    """Un ingreso o un gasto registrado por el microempresario."""
+    """Ingreso o gasto del negocio."""
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="movimientos"
@@ -108,7 +97,7 @@ class Movimiento(models.Model):
         Categoria, on_delete=models.PROTECT, related_name="movimientos"
     )
     tipo = models.CharField(max_length=10, choices=Categoria.Tipo.choices)
-    # RF-11: venta registrada desde el catálogo (opcional).
+    # Venta desde el catálogo (opcional).
     producto = models.ForeignKey(
         Producto, on_delete=models.SET_NULL, null=True, blank=True, related_name="movimientos"
     )
@@ -136,9 +125,7 @@ class Movimiento(models.Model):
         super().save(*args, **kwargs)
 
     def clean(self):
-        # El tipo del movimiento debe ser consistente con el tipo de su
-        # categoría; evita que un "Arriendo" (gasto) quede cargado como
-        # ingreso por error de formulario.
+        # RN-07: el tipo debe coincidir con el de la categoría.
         if self.categoria_id and self.tipo != self.categoria.tipo:
             raise ValidationError(
                 {"categoria": "La categoría elegida no coincide con el tipo de movimiento."}

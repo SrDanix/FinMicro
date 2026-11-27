@@ -1,9 +1,4 @@
-"""
-RF-30: reporte mensual en PDF con el resumen financiero y tributario.
-
-Se arma con reportlab (Python puro, sin dependencias del sistema), así la
-imagen Docker no necesita librerías gráficas adicionales.
-"""
+"""Reporte mensual en PDF (RF-30), generado con reportlab."""
 import io
 from datetime import timedelta
 from decimal import Decimal

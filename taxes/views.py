@@ -1,4 +1,4 @@
-"""Vistas de impuestos: calculadora (RF-20, RF-21), IVA automático (RF-22) y calendario (RF-23)."""
+"""Calculadora, IVA del mes y calendario tributario."""
 from datetime import date
 
 from dateutil.relativedelta import relativedelta
