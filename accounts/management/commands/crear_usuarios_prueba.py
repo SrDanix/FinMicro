@@ -1,15 +1,6 @@
-"""Crea usuarios de prueba para revisar la aplicación desplegada.
+"""Crea tres cuentas de prueba: Básico con datos, Premium con datos y una vacía.
 
-Uso (en el servidor):
-    docker compose -f docker-compose.prod.yml exec web python manage.py crear_usuarios_prueba
-
-Crea tres cuentas, cada una con su propio negocio:
-    prueba_basico   Plan Básico, con 4 meses de movimientos de ejemplo
-    prueba_premium  Plan Premium (evaluador de viabilidad), con movimientos
-    prueba_nuevo    Plan Básico, sin datos (para probar desde cero)
-
-Si una cuenta ya existe no se toca. Sin --password se genera una clave
-aleatoria y se muestra al final.
+Las cuentas existentes no se modifican. Sin --password se genera una clave.
 """
 import secrets
 from datetime import date
@@ -24,14 +15,14 @@ from finances.models import Categoria, Movimiento
 from subscriptions.models import Plan, Suscripcion
 from subscriptions.services import asegurar_plan_basico, asegurar_plan_premium
 
-# (usuario, negocio, número de RUT, plan, con datos de ejemplo)
+# usuario, negocio, número de RUT, plan, con datos de ejemplo
 CUENTAS = [
     ("prueba_basico", "Almacén de Prueba", "30000001", Plan.Codigo.BASICO, True),
     ("prueba_premium", "Taller de Prueba", "30000002", Plan.Codigo.PREMIUM, True),
     ("prueba_nuevo", "Negocio Nuevo de Prueba", "30000003", Plan.Codigo.BASICO, False),
 ]
 
-# (categoría del sistema, tipo, monto base, descripción); se repite cada mes.
+# Movimientos que se repiten cada mes: categoría, tipo, monto base, descripción
 MOVIMIENTOS_MES = [
     ("Ventas", Categoria.Tipo.INGRESO, 1_450_000, "Ventas del mes"),
     ("Servicios prestados", Categoria.Tipo.INGRESO, 320_000, "Servicios a clientes"),
@@ -92,7 +83,7 @@ class Command(BaseCommand):
         hoy = date.today()
         for meses_atras in range(MESES_DE_EJEMPLO):
             fecha = (hoy - relativedelta(months=meses_atras)).replace(day=min(hoy.day, 5))
-            # Ingresos que crecen un poco cada mes, para que la proyección tenga tendencia.
+            # Ingresos crecientes para que la proyección tenga tendencia.
             factor = Decimal(1) + Decimal("0.06") * (MESES_DE_EJEMPLO - meses_atras)
             for nombre, tipo, monto, descripcion in MOVIMIENTOS_MES:
                 if tipo == Categoria.Tipo.INGRESO:

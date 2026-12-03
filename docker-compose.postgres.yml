@@ -1,8 +1,5 @@
-# X-04 · PostgreSQL en la misma EC2 (opción B de docs/17_base_de_datos_aws.md).
-# Se suma al archivo de producción:
-#   docker compose -f docker-compose.prod.yml -f docker-compose.postgres.yml up -d --build
+# PostgreSQL en la misma EC2, sin puertos publicados. Se usa junto a docker-compose.prod.yml.
 # Requiere en .env: DB_ENGINE=postgresql, DB_HOST=db, DB_NAME, DB_USER y DB_PASSWORD.
-# La base no publica puertos: solo la ve el contenedor "web" por la red interna.
 services:
   db:
     image: postgres:17-alpine

@@ -13,7 +13,7 @@ class MovimientoForm(forms.ModelForm):
             "producto": "Si eliges un producto de tu catálogo, el monto se calcula con su precio.",
         }
         widgets = {
-            # <input type="date"> solo acepta AAAA-MM-DD, no el formato local.
+            # El input date exige formato ISO.
             "fecha": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "descripcion": forms.TextInput(attrs={"placeholder": "Opcional"}),
         }
@@ -25,14 +25,13 @@ class MovimientoForm(forms.ModelForm):
             campo.widget.attrs.setdefault("class", "campo-input")
 
         if usuario is not None:
-            # Categorías del sistema (usuario=None) + las propias del usuario.
+            # Categorías del sistema y las propias (RN-09).
             self.fields["categoria"].queryset = Categoria.objects.filter(
                 Q(usuario__isnull=True) | Q(usuario=usuario)
             ).order_by("tipo", "nombre")
-            # data-tipo permite al pequeño script del template filtrar las
-            # opciones visibles según el tipo (ingreso/gasto) elegido.
+            # Permite filtrar las opciones por tipo en el navegador.
             self.fields["categoria"].widget.attrs["data-filtrable"] = "true"
-            # RF-11: productos activos del negocio (y el ya elegido, aunque esté inactivo).
+            # Productos activos, más el ya asignado aunque esté inactivo.
             productos = Producto.objects.filter(usuario=usuario, activo=True)
             if self.instance.producto_id:
                 productos = productos | Producto.objects.filter(pk=self.instance.producto_id)
@@ -109,7 +108,7 @@ class CategoriaForm(forms.ModelForm):
 
 
 class FiltroMovimientosForm(forms.Form):
-    """Filtro de la lista de movimientos: mes, año, tipo y texto (RF-10)."""
+    """Filtros de la lista de movimientos (RF-10)."""
 
     MESES = [("", "Todos")] + [
         (i, nombre)

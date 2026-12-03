@@ -1,16 +1,8 @@
-"""
-Integración con indicadores económicos oficiales de Chile (UF, IPC, etc.)
+"""Indicadores económicos del día (UF, UTM, dólar, IPC) desde mindicador.cl.
 
-Sección III del informe (PESTEL, factor TECNOLÓGICO): "APIs abiertas del
-Banco Central de Chile". La API oficial del Banco Central
-(https://si3.bcentral.cl) requiere credenciales de usuario registrado.
-Como alternativa gratuita y sin autenticación —muy usada en proyectos
-chilenos— se usa mindicador.cl, que publica los mismos indicadores (UF,
-IPC, UTM, dólar, etc.) tomándolos del Banco Central. Doc: https://mindicador.cl/
-
-Todo el acceso a la red vive en esta clase (patrón adaptador): si más
-adelante se contratan credenciales de la API oficial del Banco Central,
-solo se reescribe esta clase — el resto de la aplicación no cambia.
+mindicador.cl replica los datos del Banco Central sin requerir
+credenciales. El acceso a la red está aislado en esta clase para poder
+cambiar de fuente sin tocar las vistas.
 """
 import requests
 from django.core.cache import cache
@@ -19,8 +11,7 @@ from django.core.cache import cache
 class BancoCentralService:
     BASE_URL = "https://mindicador.cl/api"
     TIMEOUT = 6
-    # Estos indicadores se actualizan como máximo una vez al día: no
-    # tiene sentido golpear la API externa en cada request.
+    # Los indicadores cambian a lo más una vez al día.
     CACHE_TTL_SEGUNDOS = 60 * 60 * 6
 
     INDICADORES_SOPORTADOS = {"uf", "ipc", "utm", "dolar", "euro", "ivp", "imacec", "tpm"}
@@ -34,7 +25,7 @@ class BancoCentralService:
 
     @classmethod
     def indicadores_del_dia(cls) -> dict:
-        """UF, IPC, UTM, dólar, etc. del día, con caché de 6 horas."""
+        """Indicadores del día, con caché de 6 horas."""
         clave = "bcentral:indicadores_del_dia"
         datos = cache.get(clave)
         if datos is None:

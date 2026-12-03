@@ -1,4 +1,4 @@
-"""Vistas de proyección de ingresos y evaluación de viabilidad de negocio."""
+"""Proyección de ingresos, escenarios y evaluador de viabilidad."""
 import json
 
 from dateutil.relativedelta import relativedelta
@@ -31,12 +31,12 @@ def proyeccion_ingresos(request):
     etiquetas_proyeccion = []
     if serie is not None:
         proyeccion = proyectar_ingresos(serie, meses_futuros=3)
-        # RF-36: los gastos se proyectan con el mismo método.
+        # Los gastos se proyectan con el mismo método.
         _, historial_gastos = historial_ingresos_mensuales(request.negocio, meses=6, tipo=Categoria.Tipo.GASTO)
         serie_gastos = recortar_inicio(historial_gastos)
         gastos = proyectar_ingresos(serie_gastos, meses_futuros=3) if serie_gastos else [0, 0, 0]
         escenarios = proyectar_escenarios(proyeccion, gastos)
-        # La proyección empieza en el mes en curso (aún incompleto).
+        # La proyección parte en el mes en curso.
         mes_actual = timezone.localdate().replace(day=1)
         etiquetas_proyeccion = [
             _etiqueta_mes(mes_actual + relativedelta(months=i)) for i in range(3)

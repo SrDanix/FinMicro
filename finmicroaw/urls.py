@@ -1,4 +1,4 @@
-"""Enrutador principal: delega en el urls.py de cada app."""
+"""Rutas principales."""
 from django.contrib import admin
 from django.urls import include, path
 
@@ -14,4 +14,4 @@ urlpatterns = [
     path("proyecciones/", include("projections.urls")),
     path("legal/<str:tipo>/", documento_legal, name="documento_legal"),
 ]
-# En DEBUG, django.contrib.staticfiles ya sirve /static/ desde STATICFILES_DIRS.
+# En desarrollo, staticfiles sirve /static/.

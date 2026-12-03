@@ -1,20 +1,7 @@
-"""
-Dos herramientas separadas, ambas mencionadas explícitamente como
-objetivo del informe:
+"""Proyección de ingresos, escenarios y evaluación de inversiones (VAN, TIR, payback).
 
-1. `proyectar_ingresos`: proyección de ingresos futuros a partir del
-   historial de movimientos del propio usuario (Objetivo específico 2:
-   "proyectar las fuentes de ingresos").
-2. `evaluar_viabilidad`: calculadora de VAN / TIR / Payback para que el
-   propio microempresario evalúe un proyecto o inversión suya (Objetivo
-   específico 6 y Sección X del informe — la misma metodología que este
-   informe aplicó para evaluar a FinMicro, ofrecida aquí como
-   funcionalidad para los usuarios de la plataforma).
-
-Se usa `float` para la aritmética intermedia de regresión/bisección (es
-una estimación estadística, no un monto contable exacto) y se convierte
-a `Decimal` redondeado solo en el resultado final, para que las cifras
-que ve el usuario sean consistentes con el resto de la aplicación.
+Los cálculos intermedios usan float por ser estimaciones; el resultado
+final se devuelve en Decimal redondeado al peso.
 """
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -24,11 +11,7 @@ def _redondear_clp(monto: float) -> Decimal:
 
 
 def regresion_lineal_simple(valores_y: list[float]) -> tuple[float, float]:
-    """Ajuste por mínimos cuadrados de y = a + b·x sobre x = 0, 1, 2, ...
-
-    Se implementa a mano (sin numpy) porque son cuatro sumatorias sobre
-    pocos meses de datos; no vale la pena una dependencia extra para esto.
-    """
+    """Mínimos cuadrados de y = a + b·x con x = 0, 1, 2, ..."""
     n = len(valores_y)
     if n < 2:
         raise ValueError("Se necesitan al menos 2 meses de historial para proyectar.")
@@ -49,12 +32,7 @@ def regresion_lineal_simple(valores_y: list[float]) -> tuple[float, float]:
 
 
 def proyectar_ingresos(historial_mensual: list[Decimal], meses_futuros: int = 3) -> list[Decimal]:
-    """Proyecta `meses_futuros` valores adicionales a partir del historial.
-
-    Los ingresos proyectados nunca son negativos (se acotan en 0): una
-    recta de tendencia puede cruzar el eje X en un escenario de caída
-    sostenida, pero un ingreso mensual negativo no tiene sentido de negocio.
-    """
+    """Proyección por tendencia lineal, acotada en 0."""
     valores = [float(v) for v in historial_mensual]
     a, b = regresion_lineal_simple(valores)
     n = len(valores)
@@ -68,18 +46,15 @@ def proyectar_ingresos(historial_mensual: list[Decimal], meses_futuros: int = 3)
 
 
 def calcular_van(tasa_descuento: float, flujos: list[float]) -> float:
-    """flujos[0] = inversión inicial (debe ir en negativo); flujos[1:] = flujos futuros."""
+    """flujos[0] es la inversión inicial (negativa)."""
     return sum(flujo / (1 + tasa_descuento) ** i for i, flujo in enumerate(flujos))
 
 
 def calcular_tir(flujos: list[float], tolerancia=1e-6, iteraciones_max=200):
-    """TIR por bisección: la tasa r tal que VAN(r) = 0.
+    """TIR por bisección entre -99 % y 1000 %; None si el VAN no cambia de signo.
 
-    Se usa bisección (no Newton-Raphson) porque es robusta y no requiere
-    derivadas ni una buena estimación inicial — a costa de más
-    iteraciones, que aquí no importan (son cálculos instantáneos).
-    Devuelve None si no hay cambio de signo en el rango explorado (-99%
-    a 1000%), lo que ocurre cuando todos los flujos tienen el mismo signo.
+    Bisección en lugar de Newton-Raphson: siempre converge y no necesita
+    una estimación inicial.
     """
     baja, alta = -0.99, 10.0
     van_baja = calcular_van(baja, flujos)
@@ -106,12 +81,7 @@ def calcular_tir(flujos: list[float], tolerancia=1e-6, iteraciones_max=200):
 
 
 def calcular_payback(flujos: list[float]):
-    """Períodos completos + fracción para recuperar la inversión inicial.
-
-    Devuelve None si la inversión nunca se recupera dentro de los
-    períodos entregados (mismo criterio que la Tabla 12 del informe:
-    limitación explícita del payback simple).
-    """
+    """Períodos (con fracción) hasta recuperar la inversión; None si no se recupera."""
     acumulado = flujos[0]
     if acumulado >= 0:
         return 0.0
@@ -126,11 +96,7 @@ def calcular_payback(flujos: list[float]):
 
 
 def evaluar_viabilidad(inversion_inicial: Decimal, flujos_periodo: list[Decimal], tasa_descuento: Decimal) -> dict:
-    """Evalúa un proyecto propio del usuario con la misma metodología
-
-    (VAN / TIR / Payback) usada en la Sección X de este informe para
-    evaluar FinMicro.
-    """
+    """VAN, TIR, payback y relación beneficio/costo de una inversión (RF-35)."""
     flujos = [-abs(float(inversion_inicial))] + [float(f) for f in flujos_periodo]
     tasa = float(tasa_descuento)
 
@@ -153,10 +119,10 @@ def evaluar_viabilidad(inversion_inicial: Decimal, flujos_periodo: list[Decimal]
         "tasa_descuento_porcentaje": round(tasa * 100, 2),
     }
 
-# ---------- RF-36: escenarios ----------
+# Escenarios (RF-36)
 
 ESCENARIOS = (
-    # (nombre, variación de ingresos, variación de gastos) sobre la proyección base.
+    # nombre, variación de ingresos, variación de gastos
     ("Optimista", Decimal("0.10"), Decimal("-0.05")),
     ("Base", Decimal("0"), Decimal("0")),
     ("Pesimista", Decimal("-0.15"), Decimal("0.05")),
@@ -164,11 +130,7 @@ ESCENARIOS = (
 
 
 def proyectar_escenarios(ingresos_base, gastos_base, escenarios=ESCENARIOS):
-    """Aplica a la proyección base supuestos explícitos para cada escenario.
-
-    Devuelve una lista de dicts con el nombre, los supuestos en porcentaje y,
-    por mes, ingresos, gastos, resultado y resultado acumulado.
-    """
+    """Aplica a la proyección base los supuestos de cada escenario."""
     if len(ingresos_base) != len(gastos_base):
         raise ValueError("Ingresos y gastos deben cubrir los mismos meses.")
     salida = []

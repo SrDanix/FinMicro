@@ -46,6 +46,7 @@ Comienza por el [estado frente a la carta Gantt](docs/00_estado_carta_gantt.md).
 Para publicarlo en AWS Academy (EC2 + Docker + Nginx), sigue la
 [guía de despliegue paso a paso](docs/18_despliegue_aws_academy.md). Respaldos, tareas
 programadas, migración a PostgreSQL y pruebas de calidad: [operación](docs/19_operacion.md).
+Resumen de funcionalidades y decisiones técnicas: [docs/21](docs/21_funcionalidades_y_decisiones.md).
 Para contribuir, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Usuarios de prueba

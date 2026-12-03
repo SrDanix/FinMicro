@@ -1,25 +1,8 @@
-"""
-RF-23: calendario tributario según el régimen del usuario.
+"""Calendario tributario según régimen (RF-23, RN-25).
 
-Reglas implementadas (VALIDAR con la asesoría contable, actividad X-12):
-
-- F29 (IVA y pagos provisionales mensuales): vence el día 12 del mes
-  siguiente al período, o el día 20 para quien emite documentos
-  electrónicos y declara por internet. Se asume que quien está afecto a
-  IVA emite documentos electrónicos (obligatorio para todos los
-  contribuyentes de IVA desde 2018).
-- F22 (Operación Renta): vence el 30 de abril del año tributario.
-- Si un vencimiento cae en sábado, domingo o feriado (tabla `Feriado`,
-  editable en el administrador), se corre al día hábil siguiente.
-
-Quién declara qué:
-
-- Sin inicio de actividades: ninguna obligación (solo se recomienda
-  formalizarse).
-- F29: quien está afecto a IVA, y los regímenes Pro Pyme y general aunque
-  no lo estén, porque pagan pagos provisionales mensuales (PPM).
-- F22: todo contribuyente con inicio de actividades o que emite boletas
-  de honorarios.
+F29: día 12 del mes siguiente, o 20 si emite documentos electrónicos (se
+asume así para todo contribuyente afecto a IVA). F22: 30 de abril. Los
+vencimientos en fin de semana o feriado pasan al día hábil siguiente.
 """
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -39,7 +22,7 @@ class Obligacion:
     codigo: str          # F29 | F22
     descripcion: str
     periodo: str         # "octubre 2026" o "Año tributario 2027"
-    clave_periodo: str   # "2026-10" o "AT2027" (para identificar alertas)
+    clave_periodo: str   # "2026-10" o "AT2027"; identifica la alerta
     vence: date
 
     def dias_restantes(self, hoy: date) -> int:
@@ -73,10 +56,10 @@ def declara_f22(regimen: str, emite_boletas_honorarios: bool) -> bool:
 
 def obligaciones(*, regimen: str, afecto_iva: bool, emite_boletas_honorarios: bool,
                  desde: date, hasta: date, feriados=()) -> list[Obligacion]:
-    """Obligaciones que vencen entre `desde` y `hasta` (ambos incluidos), ordenadas por fecha."""
+    """Obligaciones que vencen entre `desde` y `hasta`, ordenadas por fecha."""
     salida = []
     if declara_f29(regimen, afecto_iva):
-        # Un período vence el mes siguiente: se parte un mes antes de `desde`.
+        # Cada período vence el mes siguiente.
         periodo = desde.replace(day=1) - relativedelta(months=1)
         while periodo <= hasta:
             vence = vencimiento_f29(periodo.year, periodo.month, electronico=afecto_iva, feriados=feriados)

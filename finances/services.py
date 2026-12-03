@@ -1,11 +1,7 @@
-"""
-Cálculos financieros del negocio: búsqueda (RF-10), costos fijos y
-variables (RF-19), margen, punto de equilibrio y ticket promedio (RF-17)
-y flujo de caja mensual (RF-16).
+"""Búsqueda, indicadores y flujo de caja (RF-10, RF-16, RF-17, RF-19).
 
-Las funciones puras (sin base de datos) van primero y tienen pruebas
-unitarias con valores calculados a mano; las consultas a la base quedan
-al final y siempre filtran por el negocio que reciben (RNF-03).
+Primero los cálculos puros; al final, las consultas, que siempre filtran
+por el negocio recibido.
 """
 import unicodedata
 from dataclasses import dataclass
@@ -24,20 +20,19 @@ def _redondear_clp(monto) -> Decimal:
     return Decimal(monto).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
 
-# ---------- RF-10: búsqueda por texto ----------
+# Búsqueda (RF-10)
 
 def normalizar_texto(texto) -> str:
-    """Minúsculas y sin tildes: "Café" y "cafe" se consideran iguales."""
+    """Texto en minúsculas y sin tildes."""
     sin_tildes = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode()
     return sin_tildes.casefold().strip()
 
 
 def buscar_por_texto(movimientos, texto):
-    """Filtra `movimientos` por `texto` en la descripción o la categoría.
+    """Filtra por texto en la descripción o la categoría, sin distinguir tildes.
 
-    SQLite no tiene una forma portable de comparar sin tildes, así que la
-    comparación se hace en Python sobre los movimientos ya filtrados por
-    negocio: un microempresario tiene a lo más algunos miles de registros.
+    La comparación se hace en Python porque SQLite no ignora tildes; el
+    volumen de un negocio pequeño lo permite.
     """
     buscado = normalizar_texto(texto)
     if not buscado:
@@ -50,7 +45,7 @@ def buscar_por_texto(movimientos, texto):
     return movimientos.filter(pk__in=ids)
 
 
-# ---------- RF-19: costos fijos y variables ----------
+# Costos fijos y variables (RF-19)
 
 @dataclass(frozen=True)
 class DesgloseCostos:
@@ -81,7 +76,7 @@ class DesgloseCostos:
 
 
 def clasificar_costos(gastos) -> DesgloseCostos:
-    """`gastos` = pares (monto, naturaleza) con naturaleza "fijo", "variable" o vacía."""
+    """Recibe pares (monto, naturaleza)."""
     fijos = variables = otros = CERO
     for monto, naturaleza in gastos:
         monto = Decimal(monto)
@@ -94,15 +89,10 @@ def clasificar_costos(gastos) -> DesgloseCostos:
     return DesgloseCostos(fijos, variables, otros)
 
 
-# ---------- RF-17: margen, punto de equilibrio y ticket promedio ----------
+# Margen, punto de equilibrio y ticket promedio (RF-17)
 
 def margen_bruto(ventas, costo_ventas):
-    """(margen en pesos, margen como porcentaje de las ventas o None si no hay ventas).
-
-    El costo de ventas es el gasto variable del período: lo que cuesta
-    producir o comprar lo que se vendió (supuesto a validar con la asesoría
-    contable, actividad X-12).
-    """
+    """(margen, porcentaje sobre ventas). Costo de ventas = gastos variables (RN-21)."""
     ventas, costo_ventas = Decimal(ventas), Decimal(costo_ventas)
     margen = ventas - costo_ventas
     porcentaje = None if not ventas else (margen * 100 / ventas).quantize(Decimal("0.1"), ROUND_HALF_UP)
@@ -110,12 +100,7 @@ def margen_bruto(ventas, costo_ventas):
 
 
 def punto_equilibrio(ventas, costos_variables, costos_fijos):
-    """Ventas necesarias para cubrir los costos fijos del período.
-
-    PE = costos fijos / (1 − costos variables / ventas). Devuelve None
-    cuando no hay ventas o el margen de contribución no es positivo: en
-    ese caso ningún nivel de ventas alcanza el equilibrio.
-    """
+    """Costos fijos / (1 - variables / ventas). None si no hay margen de contribución."""
     ventas = Decimal(ventas)
     if ventas <= 0:
         return None
@@ -131,7 +116,7 @@ def ticket_promedio(ventas, cantidad_ventas):
     return _redondear_clp(Decimal(ventas) / cantidad_ventas)
 
 
-# ---------- RF-16: flujo de caja ----------
+# Flujo de caja (RF-16)
 
 @dataclass(frozen=True)
 class FlujoCaja:
@@ -151,7 +136,7 @@ class FlujoCaja:
 
     @property
     def diferencia_con_proyeccion(self) -> Decimal | None:
-        """Entradas reales menos las proyectadas (positivo = vendiste más de lo esperado)."""
+        """Entradas reales menos proyectadas."""
         return None if self.proyectado is None else self.entradas - self.proyectado
 
     @property
@@ -160,7 +145,7 @@ class FlujoCaja:
         return None if diferencia is None else abs(diferencia)
 
 
-# ---------- Consultas a la base ----------
+# Consultas
 
 def _totales(qs):
     fila = qs.aggregate(
@@ -184,7 +169,7 @@ def desglose_costos_del_mes(negocio, mes: date) -> DesgloseCostos:
 
 
 def indicadores_del_mes(negocio, mes: date) -> dict:
-    """RF-17 y RF-19 para el mes de `mes`."""
+    """Indicadores del mes."""
     movimientos = movimientos_del_mes(negocio, mes)
     ventas = movimientos.filter(tipo=Categoria.Tipo.INGRESO).aggregate(
         total=Sum("monto"), cantidad=Count("id")
@@ -205,7 +190,7 @@ def indicadores_del_mes(negocio, mes: date) -> dict:
 
 
 def flujo_de_caja(negocio, mes: date, con_proyeccion=True) -> FlujoCaja:
-    """Saldo inicial = caja declarada al empezar + todo lo registrado antes de `mes`."""
+    """Saldo inicial = caja declarada + movimientos anteriores al mes (RN-22)."""
     from projections.historial import ingreso_proyectado
 
     mes = mes.replace(day=1)
@@ -222,6 +207,6 @@ def flujo_de_caja(negocio, mes: date, con_proyeccion=True) -> FlujoCaja:
 
 
 def flujo_de_caja_ultimos_meses(negocio, hasta: date, meses=6) -> list[FlujoCaja]:
-    """Los últimos `meses` (incluido `hasta`), del más antiguo al más reciente."""
+    """Flujo de los últimos meses hasta `hasta`, en orden cronológico."""
     hasta = hasta.replace(day=1)
     return [flujo_de_caja(negocio, hasta - relativedelta(months=i)) for i in range(meses - 1, -1, -1)]

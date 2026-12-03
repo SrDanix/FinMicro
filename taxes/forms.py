@@ -36,7 +36,7 @@ class HonorariosForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # RF-25: los años salen de la tabla de tasas (y llegan al menos al año siguiente).
+        # Años de la tabla de tasas, hasta al menos el próximo año.
         from .models import TasaTributaria
 
         anios = set(

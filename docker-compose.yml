@@ -1,15 +1,14 @@
-# Desarrollo local con el mismo motor que producción (PostgreSQL).
-# Levantar:  docker compose up --build      →  http://localhost:8000
+# Desarrollo local con PostgreSQL: docker compose up --build
 services:
   db:
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: finmicro
       POSTGRES_USER: finmicro
-      POSTGRES_PASSWORD: finmicro-local   # solo para tu PC; nunca la uses en AWS
+      POSTGRES_PASSWORD: finmicro-local   # solo desarrollo
     volumes:
-      - finmicro_postgres:/var/lib/postgresql/data   # los datos no se borran al apagar
-    healthcheck:   # "web" espera a que PostgreSQL acepte conexiones
+      - finmicro_postgres:/var/lib/postgresql/data
+    healthcheck:
       test: ["CMD-SHELL", "pg_isready -U finmicro -d finmicro"]
       interval: 3s
       timeout: 3s
@@ -21,10 +20,10 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"          # puerto de tu PC : puerto del contenedor
+      - "8000:8000"
     environment:
       DJANGO_DEBUG: "False"
-      DJANGO_HTTPS: "False"  # en tu PC no hay HTTPS; en un servidor real, quítalo
+      DJANGO_HTTPS: "False"
       DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
       DJANGO_CSRF_TRUSTED_ORIGINS: "http://localhost:8000,http://127.0.0.1:8000"
       DJANGO_SECRET_KEY: "cambia-esto-por-una-clave-larga-y-secreta"
@@ -32,7 +31,7 @@ services:
       DB_NAME: finmicro
       DB_USER: finmicro
       DB_PASSWORD: finmicro-local
-      DB_HOST: db            # el nombre del servicio de arriba
+      DB_HOST: db
       DB_PORT: "5432"
       PAGOS_MODO_SIMULADO: "True"
 

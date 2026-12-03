@@ -1,14 +1,6 @@
 #!/usr/bin/env bash
-# =====================================================================
-# X-08 · Prueba de restauración (RNF-09: RTO 4 h).
-#
-# Restaura el respaldo más reciente (o el que se indique) en una copia
-# temporal, nunca sobre la base en uso, verifica su integridad, muestra
-# cuántos registros tiene y mide el tiempo. Ejecutar al menos una vez al
-# mes y guardar la salida como evidencia.
-#
-#   sudo bash deploy/probar_restauracion.sh [archivo]
-# =====================================================================
+# Restaura el último respaldo (o el indicado) en una copia temporal, verifica integridad y mide el tiempo.
+# Uso: sudo bash deploy/probar_restauracion.sh [archivo]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DESTINO_DIR="${DESTINO_DIR:-/var/backups/finmicro}"

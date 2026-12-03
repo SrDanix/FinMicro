@@ -4,7 +4,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-# Create your views here.
 import logging
 
 from . import asistente
@@ -27,10 +26,7 @@ def home(request):
             if clave in datos
         }
     except Exception:
-        # La landing page no debe romperse si mindicador.cl está caído o
-        # no hay salida a internet (p. ej. corriendo en un entorno
-        # aislado). Se registra el error y simplemente no se muestra el
-        # bloque de indicadores.
+        # Si la API externa falla, la portada se muestra sin indicadores.
         logger.warning("No se pudo obtener indicadores del Banco Central.", exc_info=True)
 
     return render(request, "core/home.html", {"indicadores": indicadores})
@@ -56,7 +52,7 @@ def marcar_alerta_leida(request, pk):
 
 @login_required
 def asistente_financiero(request):
-    """RF-37 (Premium): preguntas en lenguaje natural sobre el negocio activo."""
+    """Asistente financiero, solo Premium (RF-37)."""
     negocio = request.negocio
     if not negocio.es_premium:
         messages.info(request, "El asistente financiero es una funcionalidad del Plan Premium.")

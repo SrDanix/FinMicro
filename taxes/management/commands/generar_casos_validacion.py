@@ -1,12 +1,4 @@
-"""
-X-12: genera la planilla de casos para la validación con la asesoría
-contable, con los resultados que entrega hoy el código de FinMicro.
-
-Uso: python manage.py generar_casos_validacion docs/validacion_contable/FinMicro_Casos_validacion_contable.xlsx
-
-Las columnas amarillas las completa el contador. Si discrepa en un caso, se
-corrige el cálculo, se agrega una prueba con su valor y se vuelve a generar.
-"""
+"""Genera la planilla de casos para la validación contable con los cálculos actuales."""
 from datetime import date
 from decimal import Decimal
 

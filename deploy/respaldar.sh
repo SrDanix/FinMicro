@@ -1,18 +1,7 @@
 #!/usr/bin/env bash
-# =====================================================================
-# X-08 · Respaldo diario de la base de datos de FinMicro (RNF-09: RPO 24 h).
-#
-# - SQLite (hoy en la EC2): copia en caliente con la API de respaldo de
-#   SQLite, verifica su integridad y la comprime.
-# - PostgreSQL (DB_ENGINE=postgresql): pg_dump en formato custom y
-#   verificación con pg_restore --list. Requiere postgresql-client.
-# Si S3_BUCKET está definido, sube el respaldo cifrado a S3 (AWS CLI).
-# Conserva DIAS_RETENCION días de respaldos locales (14 por omisión).
-#
-# Uso en el servidor (como root, desde cron; ver deploy/crontab.txt):
-#   sudo bash deploy/respaldar.sh
-# Variables: se leen del entorno o, si faltan, del archivo .env.
-# =====================================================================
+# Respaldo de la base: SQLite (copia en caliente) o PostgreSQL (pg_dump).
+# Sube a S3 si S3_BUCKET está definido y conserva DIAS_RETENCION días locales (14 por omisión).
+# Las variables se toman del entorno o del .env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -1,6 +1,4 @@
-# Integración continua (actividad 6.1 de la carta Gantt).
-# Corre en cada push y en cada pull request hacia main. Un PR no se
-# integra si este flujo falla (ver docs/10_definition_of_done.md).
+# Integración continua: pruebas, calidad, checklist de despliegue e imagen Docker.
 name: CI
 
 on:
@@ -16,7 +14,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # SQLite: desarrollo y etapa E0. PostgreSQL: AWS RDS (doc 17).
         base_de_datos: [sqlite, postgresql]
 
     services:
@@ -57,7 +54,6 @@ jobs:
         run: python manage.py test --verbosity 2
 
   calidad:
-    # Actividad X-10: cobertura, dependencias vulnerables y análisis estático.
     name: Calidad (cobertura, pip-audit, ruff, bandit)
     runs-on: ubuntu-latest
     steps:

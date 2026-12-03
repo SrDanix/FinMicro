@@ -1,4 +1,4 @@
-"""RF-32: registro de acciones sensibles (inicio de sesión, cambios de plan, eliminación de datos)."""
+"""Registro de acciones sensibles (RF-32)."""
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.dispatch import receiver
 
@@ -8,7 +8,7 @@ Accion = RegistroAuditoria.Accion
 
 
 def ip_de(request):
-    """IP del cliente. Detrás de Nginx llega en X-Forwarded-For (deploy/nginx)."""
+    """IP del cliente; detrás de Nginx viene en X-Forwarded-For."""
     if request is None:
         return None
     reenviada = request.META.get("HTTP_X_FORWARDED_FOR", "")
@@ -19,7 +19,7 @@ def registrar(accion, *, request=None, usuario=None, detalle=""):
     if usuario is None and request is not None and request.user.is_authenticated:
         usuario = request.user
     return RegistroAuditoria.objects.create(
-        # Una cuenta recién eliminada ya no tiene pk: se guarda solo el nombre.
+        # Una cuenta recién eliminada ya no tiene pk.
         usuario=usuario if getattr(usuario, "pk", None) else None,
         nombre_usuario=getattr(usuario, "username", "") or "",
         accion=accion,
@@ -41,5 +41,5 @@ def _al_cerrar_sesion(sender, request, user, **kwargs):
 
 @receiver(user_login_failed)
 def _al_fallar_inicio(sender, credentials, request=None, **kwargs):
-    # Nunca se guarda la contraseña: solo el nombre de usuario intentado.
+    # Solo el usuario intentado; nunca la contraseña.
     registrar(Accion.INICIO_FALLIDO, request=request, detalle=f"Usuario intentado: {credentials.get('username', '')}")

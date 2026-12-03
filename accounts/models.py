@@ -1,16 +1,7 @@
-"""
-Modelo de usuario personalizado para FinMicro.
+"""Usuario (el negocio), colaboradores y documentos legales.
 
-Reemplaza al User por defecto de Django para poder registrar, desde el
-primer momento, los datos propios de un microempresario (RUT, nombre del
-negocio, rubro). Se define un modelo de usuario propio en vez de usar un
-perfil aparte porque es la práctica recomendada por Django cuando se sabe
-de antemano que se necesitarán campos adicionales (evita una migración de
-datos dolorosa más adelante).
-
-Referencia en el informe: Sección I (perfil objetivo = "microempresario
-informal") y Sección III (FODA / PESTEL: plataforma "adaptada al
-microempresario informal").
+Se usa un modelo de usuario propio desde el inicio porque el negocio
+necesita RUT, rubro y configuración tributaria en la misma tabla.
 """
 import hashlib
 import re
@@ -86,7 +77,7 @@ class Usuario(AbstractUser):
         default=False,
         help_text="Determina si se le ofrece la calculadora de honorarios además de la de IVA.",
     )
-    # --- Configuración tributaria y de metas (Sprint 1, RF-05) ---
+    # Configuración tributaria y meta de ventas (RF-05)
     regimen_tributario = models.CharField(
         "Régimen tributario",
         max_length=2,
@@ -104,8 +95,7 @@ class Usuario(AbstractUser):
         blank=True,
         help_text="Opcional. Se muestra tu avance en el panel.",
     )
-    # RF-16: dinero disponible al empezar a usar FinMicro. El saldo inicial de
-    # cada mes es este monto más todo lo registrado en los meses anteriores.
+    # Base del saldo inicial de caja de cada mes (RF-16).
     saldo_caja_inicial = models.IntegerField(
         "Caja al empezar a usar FinMicro (CLP)",
         default=0,
@@ -124,13 +114,7 @@ class Usuario(AbstractUser):
 
     @property
     def suscripcion_activa(self):
-        """Devuelve la Suscripcion vigente del usuario, o None.
-
-        Se resuelve aquí (import local para evitar dependencia circular
-        entre apps) para que cualquier vista o template pueda preguntar
-        `usuario.suscripcion_activa` sin importar directamente el modelo
-        de `subscriptions`.
-        """
+        """Suscripción activa más reciente, o None."""
         return self.suscripciones.filter(estado="activa").order_by("-fecha_inicio").first()
 
     @property
@@ -140,10 +124,10 @@ class Usuario(AbstractUser):
 
 
 class Colaboracion(models.Model):
-    """Acceso de otra persona al negocio de un usuario (RF-06).
+    """Acceso de un tercero al negocio (RF-06).
 
-    El dueño invita por correo; la invitación queda PENDIENTE hasta que
-    alguien con una cuenta registrada con ese mismo correo la acepta.
+    La invitación queda pendiente hasta que la acepta una cuenta con el
+    mismo correo.
     """
 
     class Rol(models.TextChoices):
@@ -183,11 +167,10 @@ class Colaboracion(models.Model):
 
 
 class DocumentoLegal(models.Model):
-    """RF-29: términos y condiciones y política de privacidad, versionados.
+    """Términos y política de privacidad versionados (RF-29).
 
-    El contenido no se edita después de publicado: para cambiarlo se crea
-    una versión nueva, y la huella SHA-256 permite probar qué texto exacto
-    aceptó cada usuario.
+    Un documento publicado no se modifica; la huella SHA-256 identifica el
+    texto exacto que aceptó cada usuario.
     """
 
     class Tipo(models.TextChoices):

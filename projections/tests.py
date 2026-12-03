@@ -2,7 +2,6 @@ from decimal import Decimal
 
 from django.test import SimpleTestCase
 
-# Create your tests here.
 
 from .services import (
     calcular_payback,
@@ -75,7 +74,7 @@ class VANTIRPaybackTests(SimpleTestCase):
         self.assertFalse(resultado["viable"])
         self.assertLess(resultado["van"], 0)
 
-# ---------- RF-36: escenarios ----------
+# RF-36: escenarios
 from .services import proyectar_escenarios
 
 

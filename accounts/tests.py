@@ -248,7 +248,7 @@ class CrearUsuariosPruebaTests(TestCase):
         self.assertTrue(self.client.login(username="prueba_basico", password=CLAVE))
 
 
-# ---------- RF-29: consentimiento ----------
+# RF-29: consentimiento
 from core.models import RegistroAuditoria
 
 from .models import Consentimiento, DocumentoLegal

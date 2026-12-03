@@ -38,7 +38,7 @@ urlpatterns = [
         ),
         name="password_change_done",
     ),
-    # --- Recuperación de contraseña por correo (RF-03) ---
+    # Recuperación de contraseña (RF-03)
     path(
         "clave/recuperar/",
         auth_views.PasswordResetView.as_view(

@@ -1,4 +1,4 @@
-"""Consultas del historial de ingresos que usan la proyección (RF-34) y el flujo de caja (RF-16)."""
+"""Historial mensual para la proyección (RF-34) y el flujo de caja (RF-16)."""
 from dateutil.relativedelta import relativedelta
 from django.db.models import Sum
 from django.utils import timezone
@@ -9,16 +9,10 @@ from .services import proyectar_ingresos
 
 
 def historial_ingresos_mensuales(usuario, meses=6, mes_referencia=None, tipo=Categoria.Tipo.INGRESO):
-    """Totales de `tipo` (ingresos por defecto) de los `meses` anteriores a `mes_referencia`, del más antiguo al más reciente.
+    """Totales mensuales de los meses completos previos a `mes_referencia`.
 
-    Se recorre mes a mes (en vez de agrupar con TruncMonth) para poder
-    incluir explícitamente los meses sin ningún ingreso registrado como
-    $0 — la regresión lineal necesita una serie continua, no solo los
-    meses que tuvieron movimientos.
-
-    Solo se usan meses completos (termina en el mes anterior a
-    `mes_referencia`, por defecto el mes en curso): el mes en curso tiene
-    datos parciales y arrastraría la tendencia hacia abajo.
+    Incluye los meses sin movimientos como 0, porque la regresión necesita
+    una serie continua. El mes en curso se excluye por estar incompleto.
     """
     mes_referencia = (mes_referencia or timezone.localdate()).replace(day=1)
     meses_ref, valores = [], []
@@ -36,10 +30,9 @@ def historial_ingresos_mensuales(usuario, meses=6, mes_referencia=None, tipo=Cat
 
 
 def recortar_inicio(historial):
-    """RN-12: los meses en $0 antes del primer ingreso son meses en que el
+    """Quita los meses en 0 previos al primer ingreso (RN-12).
 
-    usuario aún no usaba FinMicro, no meses sin ventas. Devuelve None si no
-    hay al menos dos meses con ingresos.
+    Devuelve None si hay menos de dos meses con ingresos.
     """
     if sum(1 for v in historial if v > 0) < 2:
         return None
@@ -48,10 +41,7 @@ def recortar_inicio(historial):
 
 
 def ingreso_proyectado(usuario, mes):
-    """Ingreso que la proyección esperaba para `mes`, con los datos anteriores a ese mes.
-
-    Devuelve None cuando no hay historial suficiente para proyectar.
-    """
+    """Ingreso proyectado para `mes` con los datos previos; None sin historial suficiente."""
     _, historial = historial_ingresos_mensuales(usuario, meses=6, mes_referencia=mes)
     serie = recortar_inicio(historial)
     if serie is None:

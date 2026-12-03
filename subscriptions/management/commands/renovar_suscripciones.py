@@ -1,11 +1,4 @@
-"""RF-28: tarea diaria (cron) de renovación y vencimiento de suscripciones.
-
-- Faltan 3 días o menos: avisa (alerta en el panel y correo) que debe renovar.
-- Venció hace 3 días o menos: período de gracia, sigue en Premium con aviso urgente.
-- Venció hace más: la suscripción queda vencida y el usuario vuelve al Plan Básico.
-
-Uso: python manage.py renovar_suscripciones   (ver deploy/crontab.txt)
-"""
+"""Tarea diaria de renovación (RF-28): aviso, período de gracia y vuelta al Plan Básico."""
 from django.conf import settings
 from django.core.mail import send_mail
 from django.core.management.base import BaseCommand

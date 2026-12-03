@@ -13,16 +13,10 @@ def _estilizar(form):
 
 
 class RegistroForm(UserCreationForm):
-    """Alta de un nuevo microempresario.
-
-    Extiende UserCreationForm (en vez de un ModelForm común) para heredar
-    la validación de contraseña de Django: reglas de largo mínimo,
-    similitud con otros datos del usuario y contraseñas comunes
-    (AUTH_PASSWORD_VALIDATORS en settings.py), sin reescribirlas a mano.
-    """
+    """Registro de un negocio. Hereda las validaciones de contraseña de Django."""
 
     email = forms.EmailField(required=True, label="Correo electrónico")
-    # 12 caracteres para aceptar "12.345.678-5"; se guarda normalizado (10).
+    # Admite puntos al ingresarlo; se guarda normalizado.
     rut = forms.CharField(label="RUT", max_length=12, help_text="Con o sin puntos, con guion.")
 
     class Meta(UserCreationForm.Meta):
@@ -38,7 +32,7 @@ class RegistroForm(UserCreationForm):
             "emite_boletas_honorarios",
         )
 
-    # RF-29: el consentimiento se registra con fecha y versión de cada documento.
+    # RF-29
     acepta_terminos = forms.BooleanField(
         label="Acepto los términos y condiciones y la política de privacidad",
         error_messages={"required": "Debes aceptar los términos y la política de privacidad para crear tu cuenta."},
@@ -50,7 +44,6 @@ class RegistroForm(UserCreationForm):
         self.fields["rut"].widget.attrs["placeholder"] = "12345678-9"
 
     def clean_rut(self):
-        # Acepta "12.345.678-k" y lo guarda como "12345678-K".
         return normalizar_rut(self.cleaned_data["rut"])
 
     def clean_email(self):
@@ -61,9 +54,9 @@ class RegistroForm(UserCreationForm):
 
 
 class PerfilForm(UserChangeForm):
-    """Edición de datos del negocio ya registrado. No expone la contraseña."""
+    """Datos del negocio, sin el campo de contraseña."""
 
-    password = None  # oculta el campo de hash que trae UserChangeForm por defecto
+    password = None
 
     class Meta:
         model = Usuario
@@ -97,7 +90,7 @@ class ConfiguracionForm(forms.ModelForm):
 
     def clean(self):
         datos = super().clean()
-        # RN-04: sin inicio de actividades no se emiten documentos afectos.
+        # RN-04
         if (
             datos.get("regimen_tributario") == Usuario.RegimenTributario.SIN_INICIO
             and datos.get("afecto_iva")

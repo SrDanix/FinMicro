@@ -1,8 +1,4 @@
-"""RF-24: tarea diaria (cron) que genera alertas de vencimiento y avisa por correo.
-
-Uso: python manage.py generar_alertas
-En el servidor, ver deploy/crontab.txt.
-"""
+"""Tarea diaria: alertas de vencimientos tributarios y aviso por correo (RF-24)."""
 from django.conf import settings
 from django.core.mail import send_mail
 from django.core.management.base import BaseCommand

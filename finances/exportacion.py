@@ -1,9 +1,4 @@
-"""
-RF-31: exportación de movimientos a Excel (.xlsx) y CSV.
-
-Un texto que empieza con = + - @ se antepone con comilla simple para que
-Excel no lo interprete como fórmula (inyección de fórmulas en CSV).
-"""
+"""Exportación a .xlsx y .csv (RF-31), con protección contra inyección de fórmulas."""
 import csv
 import io
 from datetime import date
@@ -26,7 +21,7 @@ def filas_de(movimientos):
 
 
 def a_csv(filas) -> bytes:
-    """CSV separado por ';' con BOM UTF-8, que Excel en español abre directamente."""
+    """CSV con ';' y BOM UTF-8 para Excel en español."""
     salida = io.StringIO()
     escritor = csv.writer(salida, delimiter=";", lineterminator="\r\n")
     escritor.writerow(COLUMNAS)

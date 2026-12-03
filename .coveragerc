@@ -1,4 +1,4 @@
-# Cobertura de pruebas (actividad X-10). Uso: coverage run manage.py test && coverage report
+# coverage run manage.py test && coverage report
 [run]
 source = .
 branch = True

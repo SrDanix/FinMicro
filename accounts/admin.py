@@ -6,8 +6,7 @@ from .models import Colaboracion, Consentimiento, DocumentoLegal, Usuario
 
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
-    """Panel de administración del usuario, extendiendo el UserAdmin de
-    Django para no perder las secciones de permisos/grupos ya probadas."""
+    """Extiende UserAdmin con los datos del negocio."""
 
     list_display = (
         "username",
@@ -63,7 +62,7 @@ class ColaboracionAdmin(admin.ModelAdmin):
 
 @admin.register(DocumentoLegal)
 class DocumentoLegalAdmin(admin.ModelAdmin):
-    """RF-29: un documento publicado no se modifica; para cambiarlo se agrega una versión nueva."""
+    """Un documento publicado es de solo lectura; los cambios van en una versión nueva."""
 
     list_display = ("tipo", "version", "vigente_desde", "huella")
     list_filter = ("tipo",)

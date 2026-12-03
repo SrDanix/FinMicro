@@ -1,10 +1,4 @@
-"""
-Vistas de gestión financiera: dashboard y CRUD de movimientos.
-
-Objetivo específico 1 del informe: "Identificar y proyectar las fuentes
-de ingresos y los costos fijos y variables del proyecto" — aplicado aquí
-al negocio del propio usuario.
-"""
+"""Panel, movimientos, catálogo, indicadores, importación, exportación y reporte."""
 import json
 from collections import Counter
 from datetime import timedelta
@@ -29,8 +23,7 @@ from .models import Categoria, Movimiento, Producto
 from .recomendaciones import recomendaciones_del_mes
 from .services import buscar_por_texto, flujo_de_caja_ultimos_meses, indicadores_del_mes
 
-# calendar.month_abbr depende del locale del sistema (en Windows suele
-# quedar en inglés); se fijan las abreviaturas en español.
+# Fijas para no depender del locale del servidor.
 MESES_ABREV = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
 
 
@@ -46,9 +39,7 @@ def dashboard(request):
     hoy = timezone.localdate()
     resumen_actual = _resumen_mes(request.negocio, hoy.year, hoy.month)
 
-    # Serie de los últimos 6 meses para el gráfico (Chart.js, ver
-    # dashboard.html). Se arma con TruncMonth + Sum en una sola consulta
-    # por tipo, en vez de 6 consultas sueltas por mes.
+    # Serie de 6 meses para el gráfico, en una sola consulta agrupada.
     hace_6_meses = (hoy.replace(day=1) - timedelta(days=150)).replace(day=1)
     serie = (
         Movimiento.objects.filter(usuario=request.negocio, fecha__gte=hace_6_meses)
@@ -212,7 +203,7 @@ def crear_categoria(request):
         form = CategoriaForm()
     return render(request, "finances/categoria_form.html", {"form": form})
 
-# ---------- RF-11: catálogo de productos y servicios ----------
+# Catálogo (RF-11)
 
 @login_required
 def listar_productos(request):
@@ -250,7 +241,7 @@ def editar_producto(request, pk):
 def eliminar_producto(request, pk):
     producto = get_object_or_404(Producto, pk=pk, usuario=request.negocio)
     if request.method == "POST":
-        # Las ventas ya registradas conservan su monto; solo pierden el vínculo.
+        # Las ventas registradas conservan su monto (SET_NULL).
         producto.delete()
         messages.success(request, "Producto eliminado del catálogo.")
         return redirect("finances:listar_productos")
@@ -261,10 +252,10 @@ def eliminar_producto(request, pk):
     )
 
 
-# ---------- RF-16, RF-17, RF-19: indicadores y flujo de caja ----------
+# Indicadores y flujo de caja (RF-16, RF-17, RF-19)
 
 def _mes_elegido(request):
-    """Mes pedido en ?mes=AAAA-MM; por defecto, el mes en curso."""
+    """Mes de ?mes=AAAA-MM, o el actual; nunca un mes futuro."""
     hoy = timezone.localdate().replace(day=1)
     try:
         anio, mes = (int(x) for x in request.GET.get("mes", "").split("-"))
@@ -298,11 +289,11 @@ def indicadores(request):
     return render(request, "finances/indicadores.html", contexto)
 
 
-# ---------- RF-31: exportación ----------
+# Exportación (RF-31)
 
 @login_required
 def exportar_movimientos(request):
-    """Exporta los movimientos con los mismos filtros de la lista."""
+    """Exporta con los mismos filtros de la lista."""
     _, movimientos = _movimientos_filtrados(request)
     filas = exportacion.filas_de(movimientos)
     nombre = f"finmicro_movimientos_{timezone.localdate():%Y%m%d}"
@@ -318,7 +309,7 @@ def exportar_movimientos(request):
     return respuesta
 
 
-# ---------- RF-12: importación ----------
+# Importación (RF-12)
 
 SESION_IMPORTACION = "importacion_movimientos"
 
@@ -392,7 +383,7 @@ def confirmar_importacion(request):
                        "categoria": f["categoria"], "descripcion": f["descripcion"]})
         for f in guardadas
     ]
-    # Se valida otra vez: entre la vista previa y la confirmación pudo cambiar algo.
+    # Revalidación: los datos pueden haber cambiado desde la vista previa.
     resultado = _validar_importacion(request.negocio, filas)
     if not resultado.se_puede_importar:
         messages.error(request, "Los datos cambiaron desde la vista previa. Revisa el archivo y súbelo de nuevo.")
@@ -421,7 +412,7 @@ def plantilla_importacion(request):
     return respuesta
 
 
-# ---------- RF-30: reporte mensual en PDF ----------
+# Reporte PDF (RF-30)
 
 @login_required
 def reporte_mensual(request):
